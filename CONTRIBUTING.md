@@ -1,19 +1,17 @@
 # Contributing
 
-Start with a short explanation of the problem, a minimal reproduction using fictional data and the expected result. For security concerns, follow the project’s security policy and keep sensitive details out of public discussions.
+Thanks for helping improve this project. Check the project README for setup instructions and look for an existing issue or pull request before starting work.
 
-Keep changes small enough to review. Describe compatibility, tests and any extra permissions or network access. Use synthetic examples throughout the change, including commit messages, tests and pull request descriptions. Omit consumer identifiers, source excerpts, credentials and raw logs.
+## Report a bug or suggest a change
 
-## Changes to the shared automation repository
+- For a bug, describe what you expected, what happened and how to reproduce it. Include relevant versions and a minimal example with fictional data.
+- For a proposal, explain the problem, who it affects and what a good outcome would look like. Discuss significant changes before starting implementation.
+- For a suspected vulnerability, follow the affected project's security policy and report it privately.
 
-1. Start a topic branch from the current default branch.
-2. For a new interface or a behavior change, propose the inputs, defaults, outputs, supported runners, failure behavior and migration path. Explain each permission.
-3. Update examples alongside the implementation. Include at least one passing case and a failure case that checks the intended error.
-4. Run `./scripts/check.sh` from the repository root and inspect the diff with `git diff --check` and `git diff --cached --check`.
-5. Open a pull request describing what changed and what you tested. Ask for review of any new privilege, dependency or public interface. Flag edits to default community files that other repositories may inherit.
+## Submit a pull request
 
-### Small practice change
+1. Keep the change focused and follow the project's existing conventions.
+2. Update relevant tests and documentation. Run the checks described by the project.
+3. Explain the change, how you verified it and any compatibility or migration concerns. Mention anything you could not test.
 
-In a disposable checkout, edit `tests/fixtures/valid.yml` to pass a second quoted value to `printf`. Run `./scripts/check.sh`. Then remove the quotes around `$RUNNER_OS` and run the checks again. Expect a ShellCheck diagnostic for word splitting. Restore the quotes and verify the checks pass before submitting.
-
-Read `docs/security.md` for the review checklist and `docs/releases.md` for compatibility and dependency updates.
+Review your diff, commit messages and attachments for credentials, personal data and private project details before sharing. Include only the redacted diagnostic details needed to understand the problem.

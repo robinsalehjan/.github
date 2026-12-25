@@ -42,4 +42,4 @@ jobs:
     uses: example-owner/automation/.github/workflows/check.yml@0000000000000000000000000000000000000000
 ```
 
-See [contributing](CONTRIBUTING.md), [security](SECURITY.md), [workflow review](docs/security.md) and [release conventions](docs/releases.md).
+See [how to contribute to shared automation](docs/contributing.md), [security](SECURITY.md), [workflow review](docs/security.md) and [release conventions](docs/releases.md).
