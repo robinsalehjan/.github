@@ -1,0 +1,10 @@
+# Illustrative only. Replace the fictional path and all-zero placeholder with
+# a published workflow path and the reviewed full commit SHA before use.
+name: Example caller
+on: pull_request
+permissions: {}
+jobs:
+  checks:
+    permissions:
+      contents: read
+    uses: example-owner/automation/.github/workflows/check.yml@0000000000000000000000000000000000000000

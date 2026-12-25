@@ -1,0 +1,7 @@
+on: push
+permissions: {}
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: printf '%s\n' $RUNNER_OS
