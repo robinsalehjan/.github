@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "labels": [
+    {"name": "area:infrastructure", "color": "006b75", "description": "CI/CD, developer tooling and repository configuration"},
+    {"name": "area:security", "color": "b60205", "description": "Authentication, privacy, security rules and access control"},
+    {"name": "bug", "color": "b60205", "description": "Something isn't working"},
+    {"name": "complexity:high", "color": "eb9b88", "description": "Advanced modeling, validation or integration"},
+    {"name": "complexity:low", "color": "b4e8c1", "description": "Straightforward implementation"},
+    {"name": "complexity:medium", "color": "f9d980", "description": "Multiple components or statistical modeling"},
+    {"name": "cross-repo", "color": "5319e7", "description": "Requires coordinated work across repositories"},
+    {"name": "documentation", "color": "00bcd4", "description": "Documentation and knowledge management"},
+    {"name": "epic", "color": "633bc6", "description": "Parent issue tracking a group of related features"},
+    {"name": "feasibility:deferred", "color": "90969e", "description": "Revisit when stronger evidence or demand justifies investment"},
+    {"name": "feasibility:ready", "color": "22863a", "description": "Ready for implementation planning"},
+    {"name": "feasibility:research", "color": "e58024", "description": "Prototype and validate before committing to implementation"},
+    {"name": "feasibility:scoped", "color": "f9d34a", "description": "Viable after narrowing the scope or acceptance criteria"},
+    {"name": "feature", "color": "0e8a16", "description": "New product functionality"},
+    {"name": "improvement", "color": "1d76db", "description": "Enhance existing functionality"},
+    {"name": "maintenance", "color": "d1d5da", "description": "Refactoring, migrations and technical debt"},
+    {"name": "priority:high", "color": "b60205", "description": "High priority"},
+    {"name": "priority:low", "color": "0e8a16", "description": "Low priority"},
+    {"name": "priority:medium", "color": "fbca04", "description": "Medium priority"},
+    {"name": "tracker", "color": "8250df", "description": "Ongoing monitoring and status reports"}
+  ]
+}

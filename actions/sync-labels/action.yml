@@ -1,0 +1,33 @@
+name: Sync managed labels
+description: Preview or apply shared and local label definitions in the calling repository.
+inputs:
+  apply:
+    description: Set to "true" to create missing labels and update managed colors and descriptions.
+    default: "false"
+  config:
+    description: Optional relative path to a local JSON file with exclusions and additions.
+    default: ""
+outputs:
+  create:
+    description: Number of labels to create in the initial plan.
+    value: ${{ steps.sync.outputs.create }}
+  update:
+    description: Number of managed labels with metadata changes in the initial plan.
+    value: ${{ steps.sync.outputs.update }}
+  unchanged:
+    description: Number of managed labels already matching.
+    value: ${{ steps.sync.outputs.unchanged }}
+  unmanaged:
+    description: Number of existing labels left outside the managed set.
+    value: ${{ steps.sync.outputs.unmanaged }}
+runs:
+  using: composite
+  steps:
+    - name: Reconcile label definitions
+      id: sync
+      shell: bash
+      env:
+        LABEL_TOKEN: ${{ github.token }}
+        LABEL_APPLY: ${{ inputs.apply }}
+        LABEL_CONFIG: ${{ inputs.config }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/sync_labels.py"

@@ -2,7 +2,11 @@
 
 Reusable automation for GitHub Actions. Projects choose the components they need and keep control of triggers, credentials and deployment policy.
 
-**Current status** — This repository has a working validation suite. There are no released workflows or actions for callers yet.
+## Available on this branch
+
+[Sync managed labels](actions/sync-labels/) previews the 20 shared definitions and optional local additions. It respects exclusions and leaves all unmanaged labels alone. Writes require explicit opt-in. The [example caller](examples/sync-labels.yml) separates scheduled previews from manual updates.
+
+The action is not part of v0.1.0. Pin a reviewed commit containing the action before use.
 
 ## Check a change locally
 
@@ -12,9 +16,9 @@ From a clean checkout, run
 ./scripts/check.sh
 ```
 
-Use Linux or macOS on x86-64 or ARM64 with Bash, Git, curl, tar, awk, grep and either sha256sum or shasum. The script downloads pinned actionlint and ShellCheck releases into a temporary directory, verifies their [SHA-256 digests](config/linters.sha256) before extraction and cleans up on exit. It needs network access to GitHub releases and no credentials.
+Use Linux or macOS on x86-64 or ARM64 with Python 3.10+, Bash, Git, curl, tar, awk, grep and either sha256sum or shasum. The script downloads pinned actionlint and ShellCheck releases into a temporary directory, verifies their [SHA-256 digests](config/linters.sha256) before extraction and cleans up on exit. It needs network access to GitHub releases and no credentials.
 
-The same command runs on pull requests, pushes to main and manual dispatch. It checks workflows, embedded shell, example callers and standalone shell scripts, then exercises positive and negative test cases.
+The same command runs on pull requests, pushes to main and manual dispatch. It checks workflows, embedded shell, example callers and standalone shell scripts, then runs the offline regression tests. Hosted CI also previews repository labels with a read-only token.
 
 ## Find your way around
 

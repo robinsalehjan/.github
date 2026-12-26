@@ -22,3 +22,18 @@ jobs:
           persist-credentials: false
       - name: Check workflows, scripts and regression fixtures
         run: ./scripts/check.sh
+
+  labels:
+    name: Preview label changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Check out the proposed revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Plan without write permission
+        uses: ./actions/sync-labels
