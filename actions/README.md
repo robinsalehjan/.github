@@ -1,0 +1,7 @@
+# Composite actions
+
+Place each action in its own directory with an `action.yml`, a README and tests. Reference the directory from a job step. Use a reusable workflow instead when a component must own a job, runner or permission boundary.
+
+Document the action’s inputs, outputs, runtime requirements, filesystem changes and network access. Resolve bundled files relative to `GITHUB_ACTION_PATH`. Resolve caller files relative to the checkout and verify that paths stay within its boundaries.
+
+No composite actions have been released yet. See the [review checklist](../docs/security.md) before introducing one.
