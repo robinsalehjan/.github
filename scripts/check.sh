@@ -56,3 +56,4 @@ while IFS= read -r -d '' file; do
   shellcheck --format=gcc "$file"
 done < <(git ls-files -z --cached --others --exclude-standard -- '*.sh' '*.bash')
 bash tests/lint.sh
+python3 -I -B -m unittest discover -s tests -p 'test_*.py'

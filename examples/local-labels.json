@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "exclude": ["priority:low"],
+  "labels": [
+    {"name": "topic:examples", "color": "388bfd", "description": "Example updates"}
+  ]
+}

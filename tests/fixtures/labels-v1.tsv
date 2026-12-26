@@ -1,0 +1,20 @@
+area:infrastructure	006b75	CI/CD, developer tooling and repository configuration
+area:security	b60205	Authentication, privacy, security rules and access control
+bug	b60205	Something isn't working
+complexity:high	eb9b88	Advanced modeling, validation or integration
+complexity:low	b4e8c1	Straightforward implementation
+complexity:medium	f9d980	Multiple components or statistical modeling
+cross-repo	5319e7	Requires coordinated work across repositories
+documentation	00bcd4	Documentation and knowledge management
+epic	633bc6	Parent issue tracking a group of related features
+feasibility:deferred	90969e	Revisit when stronger evidence or demand justifies investment
+feasibility:ready	22863a	Ready for implementation planning
+feasibility:research	e58024	Prototype and validate before committing to implementation
+feasibility:scoped	f9d34a	Viable after narrowing the scope or acceptance criteria
+feature	0e8a16	New product functionality
+improvement	1d76db	Enhance existing functionality
+maintenance	d1d5da	Refactoring, migrations and technical debt
+priority:high	b60205	High priority
+priority:low	0e8a16	Low priority
+priority:medium	fbca04	Medium priority
+tracker	8250df	Ongoing monitoring and status reports
