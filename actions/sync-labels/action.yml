@@ -7,6 +7,9 @@ inputs:
   config:
     description: Optional relative path to a local JSON file with exclusions and additions.
     default: ""
+  migrations:
+    description: Use "off" for normal sync, "preview" to review migrations, or "apply-<fingerprint>" with apply enabled.
+    default: "off"
 outputs:
   create:
     description: Number of labels to create in the initial plan.
@@ -20,6 +23,18 @@ outputs:
   unmanaged:
     description: Number of existing labels left outside the managed set.
     value: ${{ steps.sync.outputs.unmanaged }}
+  rename:
+    description: Planned in-place renames, empty when migrations are off.
+    value: ${{ steps.sync.outputs.rename }}
+  merge:
+    description: Planned consolidations into existing labels, empty when migrations are off.
+    value: ${{ steps.sync.outputs.merge }}
+  delete:
+    description: Planned unused label deletions, empty when migrations are off.
+    value: ${{ steps.sync.outputs.delete }}
+  fingerprint:
+    description: Migration plan fingerprint for review, empty when migrations are off.
+    value: ${{ steps.sync.outputs.fingerprint }}
 runs:
   using: composite
   steps:
@@ -30,4 +45,5 @@ runs:
         LABEL_TOKEN: ${{ github.token }}
         LABEL_APPLY: ${{ inputs.apply }}
         LABEL_CONFIG: ${{ inputs.config }}
+        LABEL_MIGRATIONS: ${{ inputs.migrations }}
       run: python3 -I -B "$GITHUB_ACTION_PATH/sync_labels.py"

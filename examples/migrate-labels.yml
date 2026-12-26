@@ -1,0 +1,38 @@
+# Use the same reviewed full SHA and local configuration in both jobs.
+# Copy into .github/workflows and replace both fictional action references.
+name: Migrate labels
+on:
+  workflow_dispatch:
+    inputs:
+      fingerprint:
+        description: Leave blank to preview or enter the reviewed fingerprint to apply
+        type: string
+        default: ''
+
+permissions: {}
+concurrency:
+  group: managed-labels
+
+jobs:
+  preview:
+    if: inputs.fingerprint == ''
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: example-owner/automation/actions/sync-labels@0000000000000000000000000000000000000000
+        with:
+          migrations: preview
+
+  apply:
+    if: inputs.fingerprint != '' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: example-owner/automation/actions/sync-labels@0000000000000000000000000000000000000000
+        with:
+          apply: 'true'
+          migrations: apply-${{ inputs.fingerprint }}
