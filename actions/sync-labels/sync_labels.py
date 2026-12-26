@@ -206,7 +206,8 @@ def plan_migrations(api, rules, desired, local, existing, plan):
         if row["name"] != name:
             raise SyncError("Migration source spelling mismatch. Exclude it or align names.")
         source_id = node_id(row)
-        items = sorted(api.assignments(source_id, name))
+        removes_source = to is None or to in destinations
+        items = sorted(api.assignments(source_id, name, removing=removes_source))
         target = target_id = None
         additions = []
         if to is None:

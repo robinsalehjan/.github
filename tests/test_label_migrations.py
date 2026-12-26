@@ -18,6 +18,7 @@ class MigrationAPI(FakeGitHub):
         self.assignments = {}
         self.queries = []
         self.failure = None
+        self.discussions = False
 
     def seed(self, name, *items):
         uid = "label-id-" + name
@@ -49,8 +50,11 @@ class MigrationAPI(FakeGitHub):
                 "nodes": [{"id": item} for item in matches[offset:end]],
                 "pageInfo": {"hasNextPage": len(matches) > end, "endCursor": str(end)},
             }
+            repository = {"nameWithOwner": "example-owner/demo"}
+            if "hasDiscussionsEnabled" in query:
+                repository["hasDiscussionsEnabled"] = self.discussions
             data = {"node": {"name": row["name"], "id": uid, "items": page,
-                             "repository": {"nameWithOwner": "example-owner/demo"}}}
+                             "repository": repository}}
         else:
             assert query.strip().startswith("mutation")
             if "updateLabel(" in query:
@@ -173,6 +177,37 @@ class MigrationTests(SyncCase):
                 self.invoke(LABEL_MIGRATIONS=approval, LABEL_APPLY=str(approval != "preview").lower())
         self.assertFalse(self.api.writes)
 
+    def test_discussions_protect_sources_but_allow_in_place_rename(self):
+        self.api.discussions = True
+        source = self.api.seed("old", "PR")
+        self.api.seed("retired")
+        with self.assertRaisesRegex(sync.SyncError, "Discussions"):
+            self.preview()
+        self.assertFalse(self.api.writes)
+        self.rules(RENAME)
+        self.apply(self.preview())
+        self.assertEqual(self.api.writes, [("updateLabel", source)])
+        self.rules({"operation": "rename", "from": "retired", "to": "feature"})
+        with self.assertRaisesRegex(sync.SyncError, "Discussions"):
+            self.preview()
+        self.assertEqual(self.api.writes, [("updateLabel", source)])
+
+    def test_discussions_rechecked_before_delete(self):
+        self.api.seed("retired")
+        preview = self.preview()
+        original = self.api.open
+
+        def enable_after_planning(request, timeout):
+            response = original(request, timeout)
+            if request.data and b"pullRequests" in request.data:
+                self.api.discussions = True
+            return response
+
+        with patch.object(self.api, "open", side_effect=enable_after_planning):
+            with self.assertRaisesRegex(sync.SyncError, "Discussions"):
+                self.apply(preview)
+        self.assertFalse(self.api.writes)
+
     def test_invalid_or_stale_approval(self):
         source = self.api.seed("old", "issue")
         for mode, apply in [("true", "true"), ("preview", "true"), ("apply", "true"),
@@ -220,7 +255,8 @@ class MigrationTests(SyncCase):
         source = self.api.seed("old")
         preview = self.preview()
         info = {"hasNextPage": False, "endCursor": None}
-        node = {"id": source, "name": "old", "repository": {"nameWithOwner": "example-owner/demo"},
+        node = {"id": source, "name": "old",
+                "repository": {"nameWithOwner": "example-owner/demo", "hasDiscussionsEnabled": False},
                 "items": {"totalCount": 1, "nodes": [], "pageInfo": info}}
         for invalid in [None, node, dict(node, repository={"nameWithOwner": "other/demo"}),
                         dict(node, items={"totalCount": 0, "nodes": {}, "pageInfo": info}),

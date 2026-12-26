@@ -82,14 +82,14 @@ class LabelsAPI:
             raise SyncError("Missing migration result. Check label state and permissions.")
         return data
 
-    def assignments(self, label_id, name):
+    def assignments(self, label_id, name, *, removing=False):
         """Require a complete snapshot of both connections, including closed items."""
         items = set()
         for field, states in (("issues", "OPEN,CLOSED"), ("pullRequests", "OPEN,CLOSED,MERGED")):
             query = """
                 query($id: ID!, $cursor: String) {
                   node(id: $id) { ... on Label {
-                    id name repository { nameWithOwner }
+                    id name repository { nameWithOwner hasDiscussionsEnabled }
                     items: FIELD(first: 100, after: $cursor, states: [STATES]) {
                       totalCount nodes { id } pageInfo { hasNextPage endCursor }
                     }
@@ -105,6 +105,11 @@ class LabelsAPI:
                     if (node["id"] != label_id or node["name"] != name or
                             node["repository"]["nameWithOwner"].lower() != self.repository.lower()):
                         raise SyncError("Migration label changed or outside calling repository.")
+                    # Label has no connection to discussions. Their assignments
+                    # would disappear on deletion, even after a verified merge.
+                    if removing and node["repository"].get("hasDiscussionsEnabled") is not False:
+                        raise SyncError("Cannot verify Discussions assignments. "
+                                        "Exclude the source or migrate it manually.")
                     page = node["items"]
                     if total is None:
                         total = page["totalCount"]
@@ -151,7 +156,7 @@ class LabelsAPI:
             if not items <= self.assignments(change.target_id, target["name"]):
                 raise SyncError("Could not verify all destination assignments. Source retained.")
 
-        if self.assignments(source, change.name) != items:
+        if self.assignments(source, change.name, removing=change.operation != "rename") != items:
             raise SyncError("Source assignments changed. Preview again.")
         if change.operation == "rename":
             self.graphql("""

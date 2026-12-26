@@ -94,6 +94,8 @@ Each source must be unique and absent from the current shared definitions. Every
 | Delete source has no assignments | Recheck and delete by ID. |
 | Delete source is in use | Stop before any writes. Use a rename to preserve the assignments or exclude the source. |
 
+**GitHub Discussions** can also use labels. GitHub’s label API omits discussion assignments, so the action blocks merges and deletions when Discussions is enabled or the setting cannot be verified. Routine sync and in-place renames remain available. Exclude affected sources and review them manually. Disabling Discussions can hide existing assignments.
+
 Review the rules before changing pins. GitHub does not track whether a matching source name was originally local. Protect such names with the caller’s `exclude` list or a local definition. Excluding either endpoint skips the migration. Excluding just the source still allows normal sync of the destination. Remove retired exclusions if a later pin drops the corresponding rules.
 
 ### Preview and approve
