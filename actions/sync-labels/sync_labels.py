@@ -1,19 +1,17 @@
-"""Reconcile explicitly managed labels. Only GitHub's label definitions API is used."""
+"""Reconcile managed labels with optional, reviewed migrations."""
 
+import hashlib
 import json
 import os
 import re
 import sys
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.parse import quote
-from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-
-class SyncError(Exception):
-    """A message safe to display in the caller's logs."""
+# Isolated mode omits the script directory. Import only from the pinned action.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from labels_api import LabelsAPI, SyncError
 
 
 def unique_keys(pairs):
@@ -25,16 +23,21 @@ def unique_keys(pairs):
     return result
 
 
-def read_config(path, *, local=False):
+def read_versioned(path, allowed):
     try:
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
     except (OSError, ValueError, RecursionError):
         raise SyncError("Cannot read configuration as UTF-8 JSON.") from None
-    allowed = {"version", "labels", "exclude"} if local else {"version", "labels"}
     if not isinstance(data, dict) or data.keys() - allowed:
         raise SyncError("Expected a configuration object with only supported keys.")
     if type(data.get("version")) is not int or data["version"] != 1:
         raise SyncError("Configuration requires integer version 1.")
+    return data
+
+
+def read_config(path, *, local=False):
+    allowed = {"version", "labels", "exclude"} if local else {"version", "labels"}
+    data = read_versioned(path, allowed)
     if not local and not data.get("labels"):
         raise SyncError("The shared manifest needs at least one label.")
     if not all(isinstance(data.get(key, []), list) for key in ("labels", "exclude")):
@@ -69,7 +72,7 @@ def name_key(name):
     return unicodedata.normalize("NFC", name).casefold()
 
 
-def definitions(shared, local):
+def definitions(shared, local, retired=()):
     """Reserve shared names even when excluded. Local additions cannot override them."""
     labels = {}
     for source, data in (("shared", shared), ("local", local)):
@@ -93,13 +96,36 @@ def definitions(shared, local):
             labels[key] = dict(row, color=color.lower())
 
     excluded = set()
-    shared_keys = {name_key(row["name"]) for row in shared["labels"]}
+    allowed = {name_key(row["name"]) for row in shared["labels"]} | (set(retired) - labels.keys())
     for name in local.get("exclude", []):
         key = name_key(name)
-        if key not in shared_keys or key in excluded:
-            raise SyncError("Exclusions must be unique shared names.")
+        if key not in allowed or key in excluded:
+            raise SyncError("Exclusions must be unique shared or retired names without local definitions.")
         excluded.add(key)
     return {key: row for key, row in labels.items() if key not in excluded}
+
+
+def migration_rules(path, current):
+    rules = read_versioned(path, {"version", "migrations"}).get("migrations")
+    if not isinstance(rules, list):
+        raise SyncError("Expected a migrations array.")
+    retired = {}
+    for index, rule in enumerate(rules, 1):
+        if not isinstance(rule, dict):
+            raise SyncError("Invalid migration rule.")
+        if rule.keys() == {"operation", "from", "to"} and rule["operation"] == "rename":
+            source, target = rule["from"], rule["to"]
+            if current.get(name_key(target), {}).get("name") != target:
+                raise SyncError("Migration destination must match a current shared label.")
+        elif rule.keys() == {"operation", "name"} and rule["operation"] == "delete":
+            source, target = rule["name"], None
+        else:
+            raise SyncError("Expected an explicit rename or delete rule.")
+        key = name_key(source)
+        if key in current or key in retired:
+            raise SyncError("Migration source must be unique and retired.")
+        retired[key] = (index, source, target)
+    return retired
 
 
 @dataclass
@@ -141,61 +167,82 @@ def plan_labels(desired, existing):
     return plan
 
 
-class NoRedirect(HTTPRedirectHandler):
-    # Do not forward the caller's token or follow a move to another repository.
-    def redirect_request(self, *args):
-        return None
+@dataclass
+class Migration:
+    rule: int
+    operation: str
+    name: str
+    source_id: str
+    items: list
+    target: dict | None
+    target_id: str | None
+    additions: list
 
 
-class LabelsAPI:
-    def __init__(self, repository, token):
-        if (
-            not re.fullmatch(r"[a-zA-Z0-9-]+/[-a-zA-Z0-9_.]+", repository)
-            or repository.endswith(("/.", "/.."))
-        ):
-            raise SyncError("Invalid calling repository.")
-        if not token:
-            raise SyncError("GitHub token unavailable.")
-        self.url = f"https://api.github.com/repos/{repository}/labels"
-        self.headers = {
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-            "X-GitHub-Api-Version": "2022-11-28",
-        }
-        self.client = build_opener(NoRedirect())
+def node_id(row):
+    value = row.get("node_id")
+    if not isinstance(value, str) or not value:
+        raise SyncError("Missing label ID for migration.")
+    return value
 
-    def request(self, method, suffix="", payload=None):
-        data = json.dumps(payload).encode() if payload is not None else None
-        req = Request(self.url + suffix, data, self.headers, method=method)
-        try:
-            with self.client.open(req, timeout=30) as response:
-                if method == "GET":
-                    return json.load(response)
-        except HTTPError as exc:
-            permission = "issues: read" if method == "GET" else "issues: write"
-            raise SyncError(f"Labels API {method} failed (HTTP {exc.code}). "
-                            f"Check {permission}, rate limits and repository state.") from None
-        except (URLError, OSError, ValueError):
-            raise SyncError(f"Labels API {method} failed. Check connectivity and retry.") from None
 
-    def existing(self):
-        page = 1
-        while True:
-            rows = self.request("GET", f"?per_page=100&page={page}")
-            if not isinstance(rows, list):
-                raise SyncError("Expected an array of repository labels.")
-            yield from rows
-            if len(rows) < 100:
-                return
-            page += 1
+def plan_migrations(api, rules, desired, local, existing, plan):
+    excluded = {name_key(name) for name in local.get("exclude", [])}
+    sources, destinations = {}, {}
+    for row in existing:
+        key = unicodedata.normalize("NFC", row["name"]).casefold()
+        if key in desired:
+            destinations[row["name"]] = row
+        elif key in rules and key not in excluded:
+            if key in sources:
+                raise SyncError("Ambiguous migration source.")
+            sources[key] = row
 
-    def apply(self, plan):
-        for row in plan.create:
-            self.request("POST", payload=row)
-        for row in plan.update:
-            self.request("PATCH", "/" + quote(row["name"], safe=""),
-                         {"color": row["color"], "description": row["description"]})
+    changes, assigned = [], {}
+    for key, (index, name, to) in rules.items():
+        if key not in sources or (to and name_key(to) in excluded):
+            continue
+        row = sources[key]
+        if row["name"] != name:
+            raise SyncError("Migration source spelling mismatch. Exclude it or align names.")
+        source_id = node_id(row)
+        items = sorted(api.assignments(source_id, name))
+        target = target_id = None
+        additions = []
+        if to is None:
+            if items:
+                raise SyncError(f"Rule {index} cannot delete a label with {len(items)} "
+                                "assignments. Use a rename or exclude it.")
+            operation = "delete"
+        else:
+            target = desired[name_key(to)]
+            if to in destinations:
+                operation = "merge"
+                target_id = node_id(destinations[to])
+                if target_id == source_id:
+                    raise SyncError("Migration source and destination must differ.")
+                if to not in assigned:
+                    assigned[to] = api.assignments(target_id, to)
+                additions = sorted(set(items) - assigned[to])
+                assigned[to].update(additions)
+            else:
+                operation = "rename"
+                plan.create.remove(target)
+                # Later rules can consolidate into the same, now renamed ID.
+                destinations[to] = row
+                assigned[to] = set(items)
+        plan.unmanaged -= 1
+        changes.append(Migration(index, operation, name, source_id, items, target, target_id, additions))
+    return changes
+
+
+def migration_fingerprint(repository, shared, local, existing, plan, changes):
+    # Bind approval to the affected labels, including changes in their metadata.
+    affected = {name for c in changes for name in (c.name, c.target and c.target["name"])}
+    before = {row["name"]: [row.get("color"), row.get("description")]
+              for row in existing if row["name"] in affected}
+    snapshot = [repository, shared, local, before, asdict(plan), [asdict(c) for c in changes]]
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
 
 
 def run(env):
@@ -204,21 +251,49 @@ def run(env):
         raise SyncError("Set apply to true or false.")
     if env.get("GITHUB_API_URL") != "https://api.github.com":
         raise SyncError("This action requires GitHub.com.")
-    manifest = Path(env["GITHUB_ACTION_PATH"]) / "../../config/labels.json"
-    shared = read_config(manifest)
+    migrations = env.get("LABEL_MIGRATIONS", "off")
+    if migrations != "off":
+        if apply == "true" and not re.fullmatch("apply-[0-9a-f]{64}", migrations):
+            raise SyncError("Apply requires the migration fingerprint from a preview.")
+        if apply == "false" and migrations != "preview":
+            raise SyncError("Set migrations to off or preview for a dry run.")
+    directory = Path(env["GITHUB_ACTION_PATH"]) / "../../config"
+    shared = read_config(directory / "labels.json")
     config = env.get("LABEL_CONFIG", "")
     local = {}
     if config:
         path = local_path(Path(env["GITHUB_WORKSPACE"]), config)
         local = read_config(path, local=True)
-    desired = definitions(shared, local)
+    current = definitions(shared, {})
+    rules = migration_rules(directory / "label-migrations.json", current)
+    desired = definitions(shared, local, rules)
     api = LabelsAPI(env["GITHUB_REPOSITORY"], env.get("LABEL_TOKEN", ""))
-    plan = plan_labels(desired, api.existing())
+    existing = list(api.existing())
+    plan = plan_labels(desired, existing)
+    changes = []
+    if migrations != "off":
+        changes = plan_migrations(api, rules, desired, local, existing, plan)
     counts = plan.counts()
     mode = "Apply" if apply == "true" else "Dry run"
     summary = f"{mode} plan — " + ", ".join(f"{key}: {value}" for key, value in counts.items())
+    if migrations != "off":
+        fingerprint = migration_fingerprint(api.repository, shared, local, existing, plan, changes)
+        if apply == "true" and migrations != "apply-" + fingerprint:
+            raise SyncError("Migration plan differs from approval. Preview again.")
+        for operation in ("rename", "merge", "delete"):
+            counts[operation] = sum(c.operation == operation for c in changes)
+        counts["fingerprint"] = fingerprint
+        summary += f"\n\nPlanned migrations — {len(changes)}"
+        for change in changes:
+            summary += (f"\n- Rule {change.rule} — {change.operation}, "
+                        f"{len(change.items)} source assignments")
+            if change.operation == "merge":
+                summary += f", {len(change.additions)} to add"
+        summary += f"\n\nMigration fingerprint — `{fingerprint}`"
     print(summary, flush=True)
     if apply == "true":
+        for change in changes:
+            api.migrate(change)
         api.apply(plan)
     with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for key, value in counts.items():

@@ -4,7 +4,9 @@ Reusable automation for GitHub Actions. Projects choose the components they need
 
 ## Available on this branch
 
-[Sync managed labels](actions/sync-labels/) previews the 20 shared definitions and optional local additions. It respects exclusions and leaves all unmanaged labels alone. Writes require explicit opt-in. The [example caller](examples/sync-labels.yml) separates scheduled previews from manual updates.
+[Sync managed labels](actions/sync-labels/) previews the 20 shared definitions and optional local additions. Routine sync respects exclusions and leaves unmanaged labels alone. The [example caller](examples/sync-labels.yml) separates scheduled previews from manual updates.
+
+[Label migrations](actions/sync-labels/#migrate-retired-labels) can rename labels, consolidate duplicates or delete unused labels. They require explicit rules and separate approval. The bundled migration list is empty.
 
 The action is not part of v0.1.0. Pin a reviewed commit containing the action before use.
 

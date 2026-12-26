@@ -61,7 +61,9 @@ class FakeGitHub:
         return io.BytesIO(b"{}")
 
 
-class LabelTests(unittest.TestCase):
+class SyncCase(unittest.TestCase):
+    api_class = FakeGitHub
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -78,8 +80,8 @@ class LabelTests(unittest.TestCase):
             "GITHUB_REPOSITORY": "example-owner/demo",
             "LABEL_TOKEN": "synthetic",
         }
-        self.api = FakeGitHub()
-        opener = patch.object(sync, "build_opener", return_value=self.api)
+        self.api = self.api_class()
+        opener = patch("labels_api.build_opener", return_value=self.api)
         opener.start()
         self.addCleanup(opener.stop)
 
@@ -95,6 +97,8 @@ class LabelTests(unittest.TestCase):
         self.config.write_text(json.dumps(data))
         self.env["LABEL_CONFIG"] = self.config.name
 
+
+class LabelTests(SyncCase):
     def test_manifest_matches_approved_values(self):
         rows = (ROOT / "tests/fixtures/labels-v1.tsv").read_text().splitlines()
         expected = [label(*row.split("\t")) for row in rows]
