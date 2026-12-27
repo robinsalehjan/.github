@@ -105,3 +105,28 @@ jobs:
       - uses: ./actions/check-message
         with:
           source: commit
+
+  wiki:
+    name: Verify documentation tools with synthetic files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: "false"
+      - uses: ./actions/setup-openwiki
+      - name: Check the installed CLI from a subsequent step
+        env:
+          OPENWIKI_TELEMETRY_DISABLED: "1"
+        run: openwiki --help >/dev/null
+      - name: Exercise successful and rejected diagrams
+        run: bash tests/mermaid.sh
+      - uses: ./actions/check-wiki-changes
+        with:
+          wiki-directory: tests/fixtures/diagrams

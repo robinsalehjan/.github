@@ -1,0 +1,14 @@
+name: Validate Mermaid diagrams
+description: Parse fenced diagrams in Markdown without rendering or following links.
+inputs:
+  directory:
+    description: Checkout-relative directory to scan, including newly generated documents.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Parse diagrams with a locked Mermaid release
+      shell: bash
+      env:
+        DOCS_DIRECTORY: ${{ inputs.directory }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

@@ -1,0 +1,23 @@
+name: Validate generated documentation changes
+description: Check the complete working tree against a dedicated wiki directory.
+inputs:
+  wiki-directory:
+    description: Checkout-relative directory reserved for generated pages.
+    required: true
+  allow-metadata:
+    description: Permit OpenWiki checkpoint, manifest and claims JSON files.
+    default: "false"
+outputs:
+  changed:
+    description: Whether any publishable changes exist.
+    value: ${{ steps.validate.outputs.changed }}
+runs:
+  using: composite
+  steps:
+    - name: Validate tracked, staged and untracked files
+      id: validate
+      shell: bash
+      env:
+        WIKI_DIRECTORY: ${{ inputs.wiki-directory }}
+        ALLOW_METADATA: ${{ inputs.allow-metadata }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/guard.py"
