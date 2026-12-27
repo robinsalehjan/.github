@@ -14,6 +14,8 @@ The action is not part of v0.1.0. Pin a reviewed commit containing the action be
 
 [Markdown validation](actions/check-markdown/) checks local files and headings by default. [Message validation](actions/check-message/) lets callers choose pull request titles, commit subjects or both. Neither check is enabled automatically in other projects.
 
+[OpenWiki automation](docs/openwiki.md) refreshes an existing wiki from an explicitly selected source directory. Publication is optional and uses a separate job to maintain a draft pull request.
+
 ## Community templates
 
 The [issue forms and pull request template](docs/community-templates.md) provide

@@ -1,0 +1,21 @@
+name: Example documentation refresh
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+permissions: {}
+jobs:
+  refresh:
+    permissions:
+      contents: read
+    # Replace the fictional reference with a reviewed full commit SHA.
+    uses: example-owner/automation/.github/workflows/openwiki-update.yml@0000000000000000000000000000000000000000
+    with:
+      source-directory: sample-src
+      provider: openai
+      model: ${{ vars.APPROVED_WIKI_MODEL }}
+      publish: false
+    secrets:
+      provider-key: ${{ secrets.WIKI_MODEL_KEY }}
+      # Only for publish: true, with a separate repository-scoped credential.
+      # publication-token: ${{ secrets.WIKI_DRAFT_TOKEN }}
