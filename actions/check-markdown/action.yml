@@ -1,0 +1,27 @@
+name: Check Markdown and links
+description: Lint tracked Markdown and check local targets. External links require explicit approval.
+inputs:
+  ignore:
+    description: Checkout-relative file globs to skip, one per line.
+    default: ""
+  check-external:
+    description: Set to "true" to check HTTPS links on explicitly allowed public hosts.
+    default: "false"
+  allowed-hosts:
+    description: Exact DNS names for external checks, one per line.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Check Markdown formatting and targets
+      shell: bash
+      env:
+        DOC_IGNORE: ${{ inputs.ignore }}
+        DOC_EXTERNAL: ${{ inputs.check-external }}
+        DOC_HOSTS: ${{ inputs.allowed-hosts }}
+      run: |
+        set -euo pipefail
+        tools=$(mktemp -d)
+        trap 'rm -rf "$tools"' EXIT
+        bash "$GITHUB_ACTION_PATH/install.sh" "$tools"
+        "$tools/bin/python" -I -B "$GITHUB_ACTION_PATH/check.py"

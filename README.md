@@ -12,6 +12,8 @@ The action is not part of v0.1.0. Pin a reviewed commit containing the action be
 
 [Node.js package checks](docs/node-ci.md) install locked dependencies, optionally audit them and check a Worker bundle without deploying. Use the [combined workflow](examples/node-ci.yml) or [individual steps](examples/node-steps.yml) in a custom job.
 
+[Markdown validation](actions/check-markdown/) checks local files and headings by default. [Message validation](actions/check-message/) lets callers choose pull request titles, commit subjects or both. Neither check is enabled automatically in other projects.
+
 ## Community templates
 
 The [issue forms and pull request template](docs/community-templates.md) provide
@@ -27,9 +29,9 @@ From a clean checkout, run
 ./scripts/check.sh
 ```
 
-Use Linux or macOS on x86-64 or ARM64 with Python 3.10+, Bash, Git, curl, tar, awk, grep and either sha256sum or shasum. The script downloads pinned actionlint and ShellCheck releases into a temporary directory, verifies their [SHA-256 digests](config/linters.sha256) before extraction and cleans up on exit. It needs network access to GitHub releases and no credentials.
+Use Linux or macOS on x86-64 or ARM64 with Python 3.10+ including venv and pip, Bash, Git, curl, tar, awk, grep and either sha256sum or shasum. The script downloads pinned actionlint and ShellCheck releases into a temporary directory, verifies their [SHA-256 digests](config/linters.sha256) before extraction and cleans up on exit. It installs the [hash-pinned Markdown parser](actions/check-markdown/requirements.txt) in a temporary environment. It needs network access to GitHub releases and PyPI and no credentials.
 
-The same command runs on pull requests, pushes to main and manual dispatch. It checks workflows, embedded shell, example callers and standalone shell scripts, then runs the offline regression tests. Hosted CI also previews repository labels with a read-only token and tests a fictional Worker with and without its build output.
+The same command runs on pull requests, pushes to main and manual dispatch. It checks workflows, embedded shell, example callers and standalone shell scripts, then runs the offline regression tests. Hosted CI also checks local Markdown links, exercises the message action on a synthetic commit, previews repository labels with a read-only token and tests a fictional Worker with and without its build output.
 
 ## Find your way around
 
