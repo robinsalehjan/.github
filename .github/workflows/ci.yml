@@ -71,3 +71,18 @@ jobs:
       - uses: ./actions/check-worker
         with:
           working-directory: tests/fixtures/worker
+      - name: Require enabled scripts to exist and succeed
+        run: bash tests/npm-scripts.sh
+
+  node-workflow:
+    name: Test the combined workflow
+    permissions:
+      contents: read
+    uses: ./.github/workflows/node-ci.yml
+    with:
+      working-directory: tests/fixtures/worker
+      node-version: "24"
+      lint: true
+      build: true
+      test: true
+      worker: true

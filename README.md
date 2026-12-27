@@ -10,7 +10,7 @@ Reusable automation for GitHub Actions. Projects choose the components they need
 
 The action is not part of v0.1.0. Pin a reviewed commit containing the action before use.
 
-[Node.js package checks](docs/node-ci.md) install locked dependencies, optionally audit them and check a Worker bundle without deploying. The [step example](examples/node-steps.yml) shows how to keep a custom job.
+[Node.js package checks](docs/node-ci.md) install locked dependencies, optionally audit them and check a Worker bundle without deploying. Use the [combined workflow](examples/node-ci.yml) or [individual steps](examples/node-steps.yml) in a custom job.
 
 ## Community templates
 
@@ -35,7 +35,7 @@ The same command runs on pull requests, pushes to main and manual dispatch. It c
 
 | Location | Purpose |
 | --- | --- |
-| [.github/workflows](.github/workflows/) | Repository CI and future workflows called as whole jobs |
+| [.github/workflows](.github/workflows/) | Repository CI and reusable workflows called as whole jobs |
 | [actions](actions/) | Composite actions that run as steps inside the calling job |
 | [config](config/) | Reviewed shared configuration and tool digests |
 | [examples](examples/) | Synthetic examples for callers |

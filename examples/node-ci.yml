@@ -1,0 +1,19 @@
+name: Example Node.js CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  package:
+    permissions:
+      contents: read
+    # Replace the fictional reference with a reviewed full commit SHA.
+    uses: example-owner/automation/.github/workflows/node-ci.yml@0000000000000000000000000000000000000000
+    with:
+      node-version: "24"
+      working-directory: demo
+      lint: true
+      build: true
+      test: true
+      worker: true

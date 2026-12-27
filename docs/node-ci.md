@@ -70,3 +70,36 @@ the package directory. No runtime download of Wrangler, extra flags, raw CLI
 logs or bundle uploads are enabled. The temporary home, log and output are
 removed on normal completion or failure. For errors, reproduce the dry run
 locally and inspect the config and build output there.
+
+## Call the reusable workflow
+
+The [complete job example](../examples/node-ci.yml) calls
+[Node.js CI](../.github/workflows/node-ci.yml). Choose triggers, branches and
+concurrency in the caller. Grant the calling job only `contents: read` and pass
+no secrets. The validation job has a 15-minute timeout on Ubuntu 24.04, checks
+out the caller without persisted credentials and uses immutable references to
+the published actions. Review those pins whenever updating the workflow.
+There are no declared secrets, outputs or command inputs.
+
+| Input | Type and default | Behavior |
+| --- | --- | --- |
+| `node-version`, `node-version-file` | Strings, empty | Choose exactly one as described above. |
+| `working-directory` | String, `.` | Select the same package for every step. |
+| `cache` | Boolean, false | Cache npm downloads. |
+| `audit` | Boolean, false | Opt in to registry disclosure before scripts run. |
+| `audit-severity` | String, `high` | Select the lowest blocking severity. |
+| `omit-dev` | Boolean, false | Omit development dependencies during audit only. |
+| `lint`, `build`, `test` | Booleans, false | Run the corresponding npm scripts in this order. |
+| `worker` | Boolean, false | Check the Worker bundle last. |
+
+An unchecked script appears as skipped. An enabled script must exist and
+succeed, even if npm normally ignores missing scripts. For example, setting
+`lint: true` on a package without a lint script fails at **Lint**. Add the
+script or remove the switch. Later steps skip after a failure. Check required
+status names before migrating an existing job to a reusable workflow.
+
+Hosted CI runs the combined job on a [synthetic package](../tests/fixtures/worker/).
+It checks the individual actions separately, including a missing Worker entry
+point and missing or failing npm scripts. The registry audit is simulated
+offline in the unit tests. To test npm script failures locally with Node 24,
+run `bash tests/npm-scripts.sh`.
