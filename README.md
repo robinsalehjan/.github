@@ -10,6 +10,8 @@ Reusable automation for GitHub Actions. Projects choose the components they need
 
 The action is not part of v0.1.0. Pin a reviewed commit containing the action before use.
 
+[Node.js package checks](docs/node-ci.md) install locked dependencies, optionally audit them and check a Worker bundle without deploying. The [step example](examples/node-steps.yml) shows how to keep a custom job.
+
 ## Community templates
 
 The [issue forms and pull request template](docs/community-templates.md) provide
@@ -27,7 +29,7 @@ From a clean checkout, run
 
 Use Linux or macOS on x86-64 or ARM64 with Python 3.10+, Bash, Git, curl, tar, awk, grep and either sha256sum or shasum. The script downloads pinned actionlint and ShellCheck releases into a temporary directory, verifies their [SHA-256 digests](config/linters.sha256) before extraction and cleans up on exit. It needs network access to GitHub releases and no credentials.
 
-The same command runs on pull requests, pushes to main and manual dispatch. It checks workflows, embedded shell, example callers and standalone shell scripts, then runs the offline regression tests. Hosted CI also previews repository labels with a read-only token.
+The same command runs on pull requests, pushes to main and manual dispatch. It checks workflows, embedded shell, example callers and standalone shell scripts, then runs the offline regression tests. Hosted CI also previews repository labels with a read-only token and tests a fictional Worker with and without its build output.
 
 ## Find your way around
 

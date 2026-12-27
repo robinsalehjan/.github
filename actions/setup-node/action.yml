@@ -1,0 +1,38 @@
+name: Set up a locked npm package
+description: Select Node.js, optionally cache npm downloads and install with npm ci.
+inputs:
+  node-version:
+    description: Numeric Node.js version. Specify this or node-version-file.
+    default: ""
+  node-version-file:
+    description: Checkout-relative text file containing a numeric Node.js version.
+    default: ""
+  working-directory:
+    description: Checkout-relative directory with package.json and package-lock.json.
+    default: "."
+  cache:
+    description: Set to "true" to cache npm downloads using the selected lockfile.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Validate package and Node.js selection
+      id: package
+      shell: bash
+      env:
+        PACKAGE_DIR: ${{ inputs.working-directory }}
+        NODE_SPEC: ${{ inputs.node-version }}
+        NODE_FILE: ${{ inputs.node-version-file }}
+        CACHE_NPM: ${{ inputs.cache }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../node_ci.py" setup
+    - name: Select Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: ${{ steps.package.outputs.version }}
+        package-manager-cache: "false"
+        cache: ${{ steps.package.outputs.cache }}
+        cache-dependency-path: ${{ steps.package.outputs.lockfile }}
+    - name: Install locked dependencies
+      shell: bash
+      working-directory: ${{ steps.package.outputs.directory }}
+      run: npm ci --no-audit --no-fund

@@ -37,3 +37,37 @@ jobs:
           persist-credentials: false
       - name: Plan without write permission
         uses: ./actions/sync-labels
+
+  node-actions:
+    name: Test individual package checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/setup-node
+        with:
+          node-version-file: tests/fixtures/worker/.node-version
+          working-directory: tests/fixtures/worker
+          cache: "true"
+      - uses: ./actions/audit-npm
+        with:
+          working-directory: tests/fixtures/worker
+      - name: Expect failure before the Worker is built
+        id: missing
+        continue-on-error: true
+        uses: ./actions/check-worker
+        with:
+          working-directory: tests/fixtures/worker
+      - name: Require the missing entry point to fail
+        if: steps.missing.outcome != 'failure'
+        run: exit 1
+      - name: Build the example Worker
+        working-directory: tests/fixtures/worker
+        run: npm run build
+      - uses: ./actions/check-worker
+        with:
+          working-directory: tests/fixtures/worker
