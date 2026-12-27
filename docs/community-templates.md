@@ -13,10 +13,13 @@ capability and **Improvement** to change existing behavior. Each form asks for
 two answers and offers one optional field. Projects can keep their own labels
 and assignees. Blank issues remain available where the repository allows them.
 
-The [pull request template](../.github/PULL_REQUEST_TEMPLATE.md) suggests a
-summary, verification, compatibility and rollout notes, and optional screenshots.
-Authors can remove irrelevant sections. The template runs no checks and grants
-no permissions.
+The [pull request template](../.github/PULL_REQUEST_TEMPLATE.md) has two
+headings. **Summary** explains what changed and why. Include compatibility,
+migration or rollout details only when relevant. **Verification** describes
+the checks, results and any remaining gaps. For a UI change, a short note
+about the flow and device or viewport is enough. Add a redacted screenshot
+or clip only when useful and allowed by the project. The template runs no
+checks and grants no permissions.
 
 Report vulnerabilities privately through the affected project’s security
 policy. See the [security guidance](../SECURITY.md) for alternatives when the
@@ -35,6 +38,10 @@ For a single PR template, GitHub checks the project’s `.github/` directory,
 repository root and `docs/` in that order before falling back to the account
 default. Local files must be on the project’s default branch. Removing an
 override can restore the defaults.
+
+Keep any text that project automation reads in the local template. Check
+that an untouched template does not trigger automation and that a populated
+example still works before changing a required line or its formatting.
 
 ## Verify a change
 

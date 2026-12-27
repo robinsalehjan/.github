@@ -1,17 +1,10 @@
-<!-- Remove prompts and sections that do not apply. Use the private reporting channel for vulnerabilities. -->
+<!-- Follow local review guidance. Redact private details from text and attachments. Report vulnerabilities privately. -->
 
 ## Summary
 
-<!-- What problem does this solve, and how? Link a relevant issue if appropriate. -->
+<!-- What changed and why? Mention compatibility, migration or rollout steps only if relevant. -->
 
 ## Verification
 
-<!-- How did you check the change? Include results and any checks still needed. -->
-
-## Compatibility and rollout
-
-<!-- Mention breaking changes, migration steps, release order or how to roll back. -->
-
-## Screenshots (optional)
-
-<!-- For visual changes, add relevant before and after images. Redact personal data, credentials and private details from all text and attachments. -->
+<!-- What did you check and what happened? Mention any gaps or checks still needed. -->
+<!-- For UI changes, describe the affected flow and where you checked it. A short note is enough. Add a redacted image or clip only if helpful and allowed by the project. -->
