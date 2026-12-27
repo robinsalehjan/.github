@@ -1,0 +1,14 @@
+name: Check a Worker bundle
+description: Use the locked local Wrangler installation to bundle a Worker in a temporary directory.
+inputs:
+  working-directory:
+    description: Checkout-relative npm package directory with a Worker configuration.
+    default: "."
+runs:
+  using: composite
+  steps:
+    - name: Bundle without deploying
+      shell: bash
+      env:
+        PACKAGE_DIR: ${{ inputs.working-directory }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../node_ci.py" worker

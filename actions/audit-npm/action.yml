@@ -1,0 +1,26 @@
+name: Audit npm dependencies
+description: Opt in to a registry audit and report only aggregate severity counts.
+inputs:
+  working-directory:
+    description: Checkout-relative directory with package.json and package-lock.json.
+    default: "."
+  enabled:
+    description: Set to "true" to contact the configured npm registry.
+    default: "false"
+  severity:
+    description: Lowest blocking severity (low, moderate, high or critical).
+    default: "high"
+  omit-dev:
+    description: Set to "true" to omit development dependencies.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Check npm advisories
+      shell: bash
+      env:
+        PACKAGE_DIR: ${{ inputs.working-directory }}
+        AUDIT_ENABLED: ${{ inputs.enabled }}
+        AUDIT_LEVEL: ${{ inputs.severity }}
+        OMIT_DEV: ${{ inputs.omit-dev }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../node_ci.py" audit

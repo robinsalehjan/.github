@@ -1,0 +1,96 @@
+name: Node.js CI
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Numeric Node.js version. Specify this or node-version-file.
+        type: string
+        default: ""
+      node-version-file:
+        description: Checkout-relative file containing a numeric Node.js version.
+        type: string
+        default: ""
+      working-directory:
+        description: Checkout-relative directory with its own npm lockfile.
+        type: string
+        default: "."
+      cache:
+        description: Cache npm downloads by lockfile.
+        type: boolean
+        default: false
+      audit:
+        description: Send dependency metadata to the configured registry for auditing.
+        type: boolean
+        default: false
+      audit-severity:
+        description: Lowest blocking severity (low, moderate, high or critical).
+        type: string
+        default: high
+      omit-dev:
+        description: Omit development dependencies from the audit only.
+        type: boolean
+        default: false
+      lint:
+        description: Require npm run lint.
+        type: boolean
+        default: false
+      build:
+        description: Require npm run build.
+        type: boolean
+        default: false
+      test:
+        description: Require npm run test.
+        type: boolean
+        default: false
+      worker:
+        description: Check the local Worker bundle after selected scripts.
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the caller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Relative action paths here would load code from the caller's checkout.
+      - name: Install dependencies
+        uses: robinsalehjan/.github/actions/setup-node@f3edf6cad61df1c4fb819e05d8eca3ea50ff1b94
+        with:
+          node-version: ${{ inputs.node-version }}
+          node-version-file: ${{ inputs.node-version-file }}
+          working-directory: ${{ inputs.working-directory }}
+          cache: ${{ inputs.cache }}
+      - name: Audit dependencies
+        if: inputs.audit
+        uses: robinsalehjan/.github/actions/audit-npm@f3edf6cad61df1c4fb819e05d8eca3ea50ff1b94
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          enabled: "true"
+          severity: ${{ inputs.audit-severity }}
+          omit-dev: ${{ inputs.omit-dev }}
+      - name: Lint
+        if: inputs.lint
+        working-directory: ${{ inputs.working-directory }}
+        run: npm --if-present=false run lint
+      - name: Build
+        if: inputs.build
+        working-directory: ${{ inputs.working-directory }}
+        run: npm --if-present=false run build
+      - name: Test
+        if: inputs.test
+        working-directory: ${{ inputs.working-directory }}
+        run: npm --if-present=false run test
+      - name: Check Worker bundle
+        if: inputs.worker
+        uses: robinsalehjan/.github/actions/check-worker@f3edf6cad61df1c4fb819e05d8eca3ea50ff1b94
+        with:
+          working-directory: ${{ inputs.working-directory }}

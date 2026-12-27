@@ -1,0 +1,30 @@
+name: Example package checks
+on: pull_request
+permissions: {}
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Replace the fictional references with reviewed full SHAs.
+      - uses: example-owner/automation/actions/setup-node@0000000000000000000000000000000000000000
+        with:
+          node-version-file: .node-version
+          working-directory: demo
+          cache: "true"
+      - uses: example-owner/automation/actions/audit-npm@0000000000000000000000000000000000000000
+        with:
+          working-directory: demo
+          enabled: "true"
+          severity: high
+          omit-dev: "true"
+      - run: npm run build
+        working-directory: demo
+      - uses: example-owner/automation/actions/check-worker@0000000000000000000000000000000000000000
+        with:
+          working-directory: demo

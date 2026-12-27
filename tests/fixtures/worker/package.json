@@ -1,0 +1,13 @@
+{
+  "name": "example-worker",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "lint": "node --check index.mjs",
+    "build": "node -e \"require('node:fs').copyFileSync('index.mjs', 'built.mjs')\"",
+    "test": "node --test test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}
