@@ -1,0 +1,22 @@
+name: Check a Conventional Commit subject or PR title
+description: Validate the selected message without printing its contents or executing project code.
+inputs:
+  source:
+    description: Choose pr-title to read the pull request event or commit to check the checked-out HEAD.
+    required: true
+  types:
+    description: Comma-separated list of allowed lowercase types.
+    default: "build,chore,ci,docs,feat,fix,perf,refactor,revert,style,test"
+  allow-generated:
+    description: Set to "true" to exempt recognized merge and revert subjects in commit mode.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Check the selected subject
+      shell: bash
+      env:
+        MESSAGE_SOURCE: ${{ inputs.source }}
+        MESSAGE_TYPES: ${{ inputs.types }}
+        MESSAGE_GENERATED: ${{ inputs.allow-generated }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/check.py"

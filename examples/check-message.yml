@@ -1,0 +1,35 @@
+name: Example subject validation
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+permissions: {}
+
+# Keep only the jobs that match your project's merge policy.
+# Replace the fictional references with reviewed full commit SHAs.
+jobs:
+  title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: example-owner/automation/actions/check-message@0000000000000000000000000000000000000000
+        with:
+          source: pr-title
+          types: feat,fix,docs,ci,chore
+
+  commit:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: example-owner/automation/actions/check-message@0000000000000000000000000000000000000000
+        with:
+          source: commit
+          allow-generated: "true"

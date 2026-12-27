@@ -86,3 +86,22 @@ jobs:
       build: true
       test: true
       worker: true
+
+  validation:
+    name: Test documentation and message checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/check-markdown
+      - name: Create a synthetic local commit
+        run: |
+          git -c user.name=Example -c user.email=example@example.invalid commit \
+            --allow-empty -m 'feat(example)!: change sample output' -m 'BREAKING CHANGE: new format'
+      - uses: ./actions/check-message
+        with:
+          source: commit
