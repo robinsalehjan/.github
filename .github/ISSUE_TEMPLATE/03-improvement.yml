@@ -1,0 +1,27 @@
+name: Improvement
+description: Suggest a change to an existing feature or workflow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security concerns, use **Security → Report a vulnerability** or the maintainer’s private reporting channel. Keep details out of issues.
+        Use a minimal example with fictional data. Remove credentials, personal information and private links from text and attachments.
+  - type: textarea
+    id: current
+    attributes:
+      label: What happens today?
+      description: Name the existing feature and explain what makes it difficult to use.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you change?
+      description: Show how the same task would work after the change and why that would help.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: What should keep working?
+      description: Mention any behavior, shortcuts or integrations worth preserving.

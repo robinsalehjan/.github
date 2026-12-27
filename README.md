@@ -10,6 +10,13 @@ Reusable automation for GitHub Actions. Projects choose the components they need
 
 The action is not part of v0.1.0. Pin a reviewed commit containing the action before use.
 
+## Community templates
+
+The [issue forms and pull request template](docs/community-templates.md) provide
+defaults for repositories that lack their own templates. GitHub selects them
+from the default branch independently of action versions. Review local overrides
+and account-wide impact before changing these files.
+
 ## Check a change locally
 
 From a clean checkout, run

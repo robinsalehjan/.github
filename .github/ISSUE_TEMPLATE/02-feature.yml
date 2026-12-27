@@ -1,0 +1,27 @@
+name: Feature request
+description: Propose a new capability and explain who would benefit.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security concerns, use **Security → Report a vulnerability** or the maintainer’s private reporting channel. Keep details out of issues.
+        Use a minimal example with fictional data. Remove credentials, personal information and private links from text and attachments.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Describe who needs this and where they get stuck today.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What should be possible?
+      description: Give one example of how someone would use this and what result they should get.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any workarounds and their limitations.
