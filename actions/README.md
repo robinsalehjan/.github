@@ -4,6 +4,8 @@ Place each action in its own directory with an `action.yml`, a README and tests.
 
 Document the action’s inputs, outputs, runtime requirements, filesystem changes and network access. Resolve bundled files relative to `GITHUB_ACTION_PATH`. Resolve caller files relative to the checkout and verify that paths stay within its boundaries.
 
+[Validate a version](validate-version/), [prepare a changelog](changelog/) or use the [release workflow](../.github/workflows/release.yml) for a read-only tag check and optional [creation step](github-release/).
+
 **[Sync managed labels](sync-labels/)** previews and optionally applies managed label definitions. See the [review checklist](../docs/security.md) before introducing one.
 
 [Check Markdown and links](check-markdown/) validates tracked documentation and local references. [Check messages](check-message/) validates a selected PR title or commit subject.

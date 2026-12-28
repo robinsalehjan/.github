@@ -1,0 +1,90 @@
+name: Validate or create a GitHub release
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Existing release tag without refs/tags/.
+        type: string
+        required: true
+      expected-sha:
+        description: Full commit SHA reviewed by the caller.
+        type: string
+        required: true
+      prefix:
+        description: Literal version prefix.
+        type: string
+        default: v
+      package-file:
+        description: Optional package JSON at the tagged commit.
+        type: string
+        default: ""
+      notes-file:
+        description: Optional reviewed Markdown file at the tagged commit.
+        type: string
+        default: ""
+      draft:
+        description: Keep new releases in draft.
+        type: boolean
+        default: true
+      prerelease:
+        description: Explicitly require and mark a prerelease.
+        type: boolean
+        default: false
+      publish:
+        description: Allow creation in a separate job after read-only validation.
+        type: boolean
+        default: false
+    secrets:
+      release-token:
+        description: Single-repository contents write credential for creation only.
+        required: false
+
+permissions: {}
+concurrency:
+  group: manual-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Validate inputs and inspect the remote tag
+        uses: robinsalehjan/.github/actions/github-release@f4352a1df602491fb5c5f50f1253ba21b2f1c3d5
+        with:
+          tag: ${{ inputs.tag }}
+          prefix: ${{ inputs.prefix }}
+          expected-sha: ${{ inputs.expected-sha }}
+          package-file: ${{ inputs.package-file }}
+          notes-file: ${{ inputs.notes-file }}
+          draft: ${{ inputs.draft }}
+          prerelease: ${{ inputs.prerelease }}
+          publish: "false"
+        env:
+          RELEASE_TOKEN: ${{ github.token }}
+
+  create:
+    needs: validate
+    if: inputs.publish && needs.validate.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Recheck tag and create a missing release
+        uses: robinsalehjan/.github/actions/github-release@f4352a1df602491fb5c5f50f1253ba21b2f1c3d5
+        with:
+          tag: ${{ inputs.tag }}
+          prefix: ${{ inputs.prefix }}
+          expected-sha: ${{ inputs.expected-sha }}
+          package-file: ${{ inputs.package-file }}
+          notes-file: ${{ inputs.notes-file }}
+          draft: ${{ inputs.draft }}
+          prerelease: ${{ inputs.prerelease }}
+          publish: "true"
+        env:
+          RELEASE_TOKEN: ${{ secrets.release-token }}

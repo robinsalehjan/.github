@@ -4,6 +4,8 @@ Reusable automation for GitHub Actions. Projects choose the components they need
 
 ## Available on this branch
 
+[Release preparation](docs/release-tools.md) validates version tags and declared package versions, writes a job-local changelog and offers a manual GitHub release workflow. The workflow defaults to read-only validation.
+
 [Sync managed labels](actions/sync-labels/) previews the 20 shared definitions and optional local additions. Routine sync respects exclusions and leaves unmanaged labels alone. The [example caller](examples/sync-labels.yml) separates scheduled previews from manual updates.
 
 [Label migrations](actions/sync-labels/#migrate-retired-labels) can rename labels, consolidate duplicates or delete unused labels. They require explicit rules and separate approval. The bundled migration list is empty.

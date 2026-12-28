@@ -1,0 +1,29 @@
+name: Prepare local release notes
+description: Group commits in an explicit Git range into a local Markdown file.
+inputs:
+  base:
+    description: Exclusive baseline. Supply this or explicitly select a first release.
+    default: ""
+  head:
+    description: Inclusive commit, HEAD or full tag ref.
+    default: HEAD
+  first-release:
+    description: Include all history reachable from head when true.
+    default: "false"
+outputs:
+  path:
+    description: Job-local temporary Markdown file.
+    value: ${{ steps.notes.outputs.path }}
+  empty:
+    description: Whether the selected range was empty.
+    value: ${{ steps.notes.outputs.empty }}
+runs:
+  using: composite
+  steps:
+    - id: notes
+      shell: bash
+      env:
+        BASE_REVISION: ${{ inputs.base }}
+        HEAD_REVISION: ${{ inputs.head }}
+        FIRST_RELEASE: ${{ inputs.first-release }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../release_tools.py" changelog

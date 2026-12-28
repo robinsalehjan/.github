@@ -1,0 +1,33 @@
+name: Validate a release version
+description: Check Semantic Versioning 2.0 and an optional declared package version.
+inputs:
+  tag:
+    description: Full tag name without refs/tags/.
+    required: true
+  prefix:
+    description: Literal tag prefix. Empty permits an unprefixed version.
+    default: v
+  expected-version:
+    description: Exact declared version without a prefix.
+    default: ""
+  package-file:
+    description: Relative JSON file with a version field, instead of expected-version.
+    default: ""
+outputs:
+  version:
+    description: Validated version without the prefix.
+    value: ${{ steps.check.outputs.version }}
+  prerelease:
+    description: Whether the version has a prerelease component.
+    value: ${{ steps.check.outputs.prerelease }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        RELEASE_TAG: ${{ inputs.tag }}
+        TAG_PREFIX: ${{ inputs.prefix }}
+        EXPECTED_VERSION: ${{ inputs.expected-version }}
+        PACKAGE_FILE: ${{ inputs.package-file }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../release_tools.py" version

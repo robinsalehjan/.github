@@ -1,0 +1,43 @@
+name: Check or create a GitHub release
+description: Internal step for the manual two-job release workflow on GitHub.com.
+inputs:
+  tag:
+    description: Existing release tag.
+    required: true
+  prefix:
+    description: Literal tag prefix.
+    default: v
+  expected-sha:
+    description: Expected 40-character tag target commit.
+    required: true
+  package-file:
+    description: Optional version manifest at the target commit.
+    default: ""
+  notes-file:
+    description: Optional reviewed Markdown file at the target commit.
+    default: ""
+  draft:
+    description: Create a draft.
+    default: "true"
+  prerelease:
+    description: Require a prerelease version.
+    default: "false"
+  publish:
+    description: Permit creation after a successful read-only validation job.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Inspect the remote tag and release
+      shell: bash
+      env:
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        RELEASE_TAG: ${{ inputs.tag }}
+        TAG_PREFIX: ${{ inputs.prefix }}
+        EXPECTED_SHA: ${{ inputs.expected-sha }}
+        PACKAGE_FILE: ${{ inputs.package-file }}
+        NOTES_FILE: ${{ inputs.notes-file }}
+        DRAFT: ${{ inputs.draft }}
+        PRERELEASE: ${{ inputs.prerelease }}
+        PUBLISH: ${{ inputs.publish }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/publish.py"
