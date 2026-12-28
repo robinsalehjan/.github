@@ -11,10 +11,16 @@ jobs:
     # Replace the fictional reference with a reviewed full commit SHA.
     uses: example-owner/automation/.github/workflows/openwiki-update.yml@0000000000000000000000000000000000000000
     with:
-      source-directory: sample-src
+      # Use the selection verified by the inventory.
+      source-paths: |
+        sample-src
+        sample-tests
+        sample-config.json
+      max-page-model-calls: 25
       provider: openai
       model: ${{ vars.APPROVED_WIKI_MODEL }}
       publish: false
+      review-graph: false
     secrets:
       provider-key: ${{ secrets.WIKI_MODEL_KEY }}
       # Only for publish: true, with a separate repository-scoped credential.

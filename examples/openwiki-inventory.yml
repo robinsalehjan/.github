@@ -1,0 +1,16 @@
+name: Example documentation inventory
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  inventory:
+    permissions:
+      contents: read
+    # Replace the fictional reference with a reviewed full commit SHA.
+    uses: example-owner/automation/.github/workflows/openwiki-update.yml@0000000000000000000000000000000000000000
+    with:
+      source-paths: |
+        sample-src
+        sample-tests
+        sample-config.json
+      inventory-only: true
