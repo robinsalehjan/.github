@@ -1,0 +1,32 @@
+name: Install verified Swift tools
+description: Verify the selected SwiftLint and SwiftFormat archives and install them for this job.
+inputs:
+  swiftlint-version:
+    description: Select the reviewed SwiftLint version or leave empty to skip.
+    default: ""
+  swiftformat-version:
+    description: Select the reviewed SwiftFormat version or leave empty to skip.
+    default: ""
+outputs:
+  swiftlint-path:
+    description: Verified swiftlint path if selected.
+    value: ${{ steps.install.outputs.swiftlint-path }}
+  swiftlint-version:
+    description: Verified swiftlint version if selected.
+    value: ${{ steps.install.outputs.swiftlint-version }}
+  swiftformat-path:
+    description: Verified swiftformat path if selected.
+    value: ${{ steps.install.outputs.swiftformat-path }}
+  swiftformat-version:
+    description: Verified swiftformat version if selected.
+    value: ${{ steps.install.outputs.swiftformat-version }}
+runs:
+  using: composite
+  steps:
+    - name: Install verified tools
+      id: install
+      shell: bash
+      env:
+        SWIFTLINT_VERSION: ${{ inputs.swiftlint-version }}
+        SWIFTFORMAT_VERSION: ${{ inputs.swiftformat-version }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../macos_tools.py" swift

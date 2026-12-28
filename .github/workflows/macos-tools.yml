@@ -1,0 +1,51 @@
+name: macOS tooling checks
+on:
+  pull_request:
+    paths:
+      - 'actions/macos_tools.py'
+      - 'actions/setup-homebrew/**'
+      - 'actions/select-xcode/**'
+      - 'actions/setup-swift-tools/**'
+      - 'tests/fixtures/swift/**'
+      - '.github/workflows/macos-tools.yml'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  smoke:
+    runs-on: macos-15
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/setup-homebrew
+        with:
+          formulae: jq
+      - uses: ./actions/setup-homebrew
+        with:
+          formulae: jq
+      - id: active
+        uses: ./actions/select-xcode
+      - uses: ./actions/select-xcode
+        with:
+          version: ${{ steps.active.outputs.version }}
+      - uses: ./actions/setup-swift-tools
+        with:
+          swiftlint-version: '0.65.1'
+      - id: tools
+        uses: ./actions/setup-swift-tools
+        with:
+          swiftlint-version: '0.65.1'
+          swiftformat-version: '0.64.8'
+      - name: Check a synthetic Swift file and verify job paths
+        env:
+          LINTER: ${{ steps.tools.outputs.swiftlint-path }}
+          FORMATTER: ${{ steps.tools.outputs.swiftformat-path }}
+        run: |
+          test "$(command -v swiftlint)" = "$LINTER"
+          test "$(command -v swiftformat)" = "$FORMATTER"
+          swiftlint lint --quiet tests/fixtures/swift/Sample.swift
+          swiftformat --lint --swiftversion 6.0 tests/fixtures/swift/Sample.swift
+          git diff --exit-code

@@ -1,0 +1,26 @@
+name: Select Xcode
+description: Verify the runner default or an exact installed Xcode and optionally compile a Metal sample.
+inputs:
+  version:
+    description: Exact installed Xcode version. Empty keeps the runner selection.
+    default: ""
+  check-metal:
+    description: Compile a small Metal source file when set to true.
+    default: "false"
+outputs:
+  version:
+    description: Actual Xcode version.
+    value: ${{ steps.select.outputs.version }}
+  developer-dir:
+    description: Verified developer directory, also set as DEVELOPER_DIR in subsequent steps.
+    value: ${{ steps.select.outputs.developer-dir }}
+runs:
+  using: composite
+  steps:
+    - name: Verify the Apple toolchain
+      id: select
+      shell: bash
+      env:
+        XCODE_VERSION: ${{ inputs.version }}
+        CHECK_METAL: ${{ inputs.check-metal }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../macos_tools.py" xcode

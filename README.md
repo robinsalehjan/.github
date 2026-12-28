@@ -16,6 +16,8 @@ The action is not part of v0.1.0. Pin a reviewed commit containing the action be
 
 [OpenWiki automation](docs/openwiki.md) checks local evidence coverage and refreshes an existing wiki from approved source files and directories. Publication is optional and uses a separate job to maintain a draft pull request.
 
+[macOS developer tools](examples/macos-tools.yml) install selected Homebrew formulae, verify an Xcode toolchain and install pinned SwiftLint or SwiftFormat binaries independently.
+
 ## Community templates
 
 The [issue forms and pull request template](docs/community-templates.md) provide
