@@ -1,0 +1,28 @@
+name: Example macOS setup
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tools:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      # Replace fictional references with the reviewed full commit SHA.
+      - uses: example-owner/automation/actions/setup-homebrew@0000000000000000000000000000000000000000
+        with:
+          formulae: |
+            jq
+            shellcheck
+      - uses: example-owner/automation/actions/select-xcode@0000000000000000000000000000000000000000
+        with:
+          check-metal: "false"
+      - uses: example-owner/automation/actions/setup-swift-tools@0000000000000000000000000000000000000000
+        with:
+          swiftlint-version: "0.65.1"
+          swiftformat-version: "0.64.8"
+      - name: Verify tools
+        run: |
+          jq --version
+          xcodebuild -version
+          swiftlint version
+          swiftformat --version

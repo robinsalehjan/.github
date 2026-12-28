@@ -1,0 +1,14 @@
+name: Install Homebrew formulae
+description: Install missing Homebrew core formulae on macOS with bounded retries.
+inputs:
+  formulae:
+    description: Approved core formula names, one per line.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Install missing tools
+      shell: bash
+      env:
+        FORMULAE: ${{ inputs.formulae }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../macos_tools.py" brew

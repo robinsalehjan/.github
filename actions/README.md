@@ -9,3 +9,5 @@ Document the action’s inputs, outputs, runtime requirements, filesystem change
 [Check Markdown and links](check-markdown/) validates tracked documentation and local references. [Check messages](check-message/) validates a selected PR title or commit subject.
 
 [OpenWiki automation](../docs/openwiki.md) combines [setup](setup-openwiki/), [generation](refresh-wiki/), [path validation](check-wiki-changes/), [Mermaid parsing](check-mermaid/) and [draft publication](publish-wiki/).
+
+On macOS, [install formulae](setup-homebrew/), [select Xcode](select-xcode/) or [set up Swift command-line tools](setup-swift-tools/). Each step can run independently.
