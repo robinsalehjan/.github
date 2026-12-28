@@ -14,6 +14,8 @@ During initial development, flag breaking changes in the release notes and bump 
 
 ## Publish, adopt and roll back
 
+The optional [release tooling guide](release-tools.md) covers tag checks, local notes and the separate creation job.
+
 1. Review the diff, public examples and dependency changes. Require passing validation on the release commit. Write notes covering compatibility, permissions, migration and known limitations.
 2. Tag the reviewed commit and publish matching notes. Verify the tag points to the reviewed revision. A release does not automatically update any caller.
 3. In a trusted checkout of the publisher, fetch tags with `git fetch origin --tags`. For example, `git rev-parse --verify 'v1.2.0^{commit}'` resolves a fictional tag to its full commit, including for an annotated tag. Compare it with the approved commit before use.
