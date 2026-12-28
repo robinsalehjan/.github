@@ -166,6 +166,15 @@ class ReleaseTests(unittest.TestCase):
             publisher.release(self.api, dict(self.inputs, DRAFT="false"))
         self.assertEqual(len(self.api.writes), 1)
 
+    def test_symbolic_target_and_conflicting_commit(self):
+        publisher.release(self.api, self.inputs)
+        self.api.releases[0]["target_commitish"] = "main"
+        publisher.release(self.api, self.inputs)
+        self.api.releases[0]["target_commitish"] = "f" * 40
+        with self.assertRaises(ValueError):
+            publisher.release(self.api, self.inputs)
+        self.assertEqual(len(self.api.writes), 1)
+
     def test_explicit_prerelease(self):
         self.api.tag = "v1.0.0-rc.1"
         self.inputs["RELEASE_TAG"] = self.api.tag

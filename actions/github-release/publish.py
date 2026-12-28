@@ -96,8 +96,12 @@ def release(api, inputs):
                "draft": draft, "prerelease": pre, "generate_release_notes": False}
     prior = existing(api, tag)
     if prior:
-        if any(prior.get(key) != payload[key] for key in ("draft", "prerelease", "name", "target_commitish")) \
-                or (prior["body"] or "") != body:
+        # GitHub can retain a branch name for a pre-existing tag. The peeled
+        # tag above is authoritative. Refuse conflicting explicit revisions.
+        target = prior["target_commitish"]
+        if ((SHA.fullmatch(target) and target != commit)
+                or any(prior.get(key) != payload[key] for key in ("draft", "prerelease", "name"))
+                or (prior["body"] or "") != body):
             raise ValueError("Existing release differs. Inspect it manually.")
         return "Existing release matches. No changes."
     if not write:
