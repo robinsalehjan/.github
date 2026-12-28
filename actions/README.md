@@ -7,3 +7,5 @@ Document the action’s inputs, outputs, runtime requirements, filesystem change
 **[Sync managed labels](sync-labels/)** previews and optionally applies managed label definitions. See the [review checklist](../docs/security.md) before introducing one.
 
 [Check Markdown and links](check-markdown/) validates tracked documentation and local references. [Check messages](check-message/) validates a selected PR title or commit subject.
+
+[OpenWiki automation](../docs/openwiki.md) combines [setup](setup-openwiki/), [generation](refresh-wiki/), [path validation](check-wiki-changes/), [Mermaid parsing](check-mermaid/) and [draft publication](publish-wiki/).

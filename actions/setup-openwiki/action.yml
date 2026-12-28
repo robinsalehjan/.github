@@ -1,0 +1,8 @@
+name: Install OpenWiki
+description: Verify and install the pinned OpenWiki CLI for Node.js 24 on Linux x64.
+runs:
+  using: composite
+  steps:
+    - name: Install and verify OpenWiki
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/install.sh"

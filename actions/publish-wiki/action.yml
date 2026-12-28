@@ -1,0 +1,8 @@
+name: Publish reviewed-scope documentation
+description: Validate the update artifact against the event revision and maintain a single draft PR.
+runs:
+  using: composite
+  steps:
+    - name: Revalidate changes and update the draft
+      shell: bash
+      run: python3 -I -B "$GITHUB_ACTION_PATH/publish.py"

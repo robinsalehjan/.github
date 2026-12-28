@@ -1,0 +1,46 @@
+name: Prepare an incremental OpenWiki update
+description: Work in a scoped copy of a previously initialized wiki and its source directory.
+inputs:
+  source-directory:
+    required: false
+    description: One dedicated source directory approved for processing.
+  source-paths:
+    description: Approved directories and files, one per line, instead of source-directory.
+    required: false
+  inventory-only:
+    description: Inspect local coverage without calling a provider or generating changes.
+    required: false
+    default: "false"
+  max-page-model-calls:
+    description: Per-page model call limit for each attempt (1 to 100).
+    required: false
+    default: "100"
+  review-graph:
+    description: Prepare a local graph for a private repository with publication enabled.
+    required: false
+    default: "false"
+  provider:
+    required: false
+    description: Approved provider, openai or anthropic.
+  model:
+    required: false
+    description: Approved model ID for the selected provider.
+outputs:
+  changed:
+    description: Whether the completed update produced changes.
+    value: ${{ steps.refresh.outputs.changed }}
+runs:
+  using: composite
+  steps:
+    - name: Refresh selected content
+      id: refresh
+      shell: bash
+      env:
+        SOURCE_DIRECTORY: ${{ inputs.source-directory }}
+        SOURCE_PATHS: ${{ inputs.source-paths }}
+        INVENTORY_ONLY: ${{ inputs.inventory-only }}
+        MAX_PAGE_MODEL_CALLS: ${{ inputs.max-page-model-calls }}
+        REVIEW_GRAPH: ${{ inputs.review-graph }}
+        PROVIDER: ${{ inputs.provider }}
+        MODEL: ${{ inputs.model }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/refresh.py"
