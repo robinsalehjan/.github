@@ -125,6 +125,10 @@ jobs:
         env:
           OPENWIKI_TELEMETRY_DISABLED: "1"
         run: openwiki --help >/dev/null
+      - name: Verify scoped updates against the installed OpenWiki modules
+        env:
+          TEST_PINNED_OPENWIKI: "true"
+        run: python3 -I -B -m unittest discover -s tests -p 'test_wiki*.py'
       - name: Exercise successful and rejected diagrams
         run: bash tests/mermaid.sh
       - uses: ./actions/check-wiki-changes

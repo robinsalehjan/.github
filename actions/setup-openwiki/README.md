@@ -22,3 +22,8 @@ version and ABI and compare the binary SHA-256 with the upstream release.
 Update all pins together. Retest help, setup, a failed download and the
 instruction template before adopting a new revision. Never substitute an
 unverified latest version.
+
+The refresh action imports the installed version's ignore, link, claims,
+page-manifest and visualization modules. When changing the CLI pin, run the
+installed-tool suite in the [workflow guide](../../docs/openwiki.md) and verify
+those module paths and schemas. Incompatible modules must fail closed.

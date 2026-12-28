@@ -7,27 +7,21 @@ import re
 import subprocess
 import sys
 import tempfile
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "check-wiki-changes"))
-from guard import METADATA, git, validate_content, validate_name, validate_path
+from guard import (CHECKPOINT, METADATA, checkpoint, evidence, git, meaningful, unique,
+                   validate_content, validate_name, validate_path)
 
 BRANCH = "automation/openwiki"
 REF = "refs/heads/" + BRANCH
 TITLE = "docs: refresh OpenWiki pages"
-CHECKPOINT = "openwiki/.last-update.json"
+START = "<!-- openwiki-review:start -->"
+END = "<!-- openwiki-review:end -->"
 
 
 def command(root, *args, data=None, env=None):
     return subprocess.check_output(args, input=data, cwd=root, env=env, stderr=subprocess.DEVNULL, timeout=90)
-
-
-def unique(pairs):
-    result = {}
-    for name, value in pairs:
-        if name in result:
-            raise ValueError("Duplicate JSON key.")
-        result[name] = value
-    return result
 
 
 def read_bundle(path, base):
@@ -46,8 +40,8 @@ def read_bundle(path, base):
             validate_content(name, text.encode())
         else:
             raise ValueError("Invalid file data.")
-    if files and (not files.get(CHECKPOINT) or json.loads(files[CHECKPOINT]).get("gitHead") != base):
-        raise ValueError("Expected current checkpoint.")
+    if files:
+        checkpoint(files.get(CHECKPOINT) or "{}", base)
     return files
 
 
@@ -91,27 +85,77 @@ def tip(root, remote, ref):
     return result[0].decode() if result else ""
 
 
-def draft_exists(root, repository, default):
+def review_summary(root, base, files):
+    pages, references = set(), set()
+    diagrams = 0
+    for name, text in files.items():
+        if name.removeprefix("openwiki/") in METADATA:
+            continue
+        old = (git(root, "show", base + ":" + name).decode()
+               if git(root, "ls-tree", base, "--", name) else "")
+        if name.endswith(".md"):
+            pages.add(name)
+            pattern = r"(?im)^ {0,3}(?:`{3,}|~{3,})mermaid(?:\s|$)"
+            diagrams += len(re.findall(pattern, text or "")) - len(re.findall(pattern, old))
+        else:
+            page = name.replace("/.claims/", "/").removesuffix(".json") + ".md"
+            pages.add(page)
+            for data in (old, text):
+                if data:
+                    references.update(evidence(data))
+    previous = checkpoint(git(root, "show", base + ":" + CHECKPOINT))["gitHead"]
+    touched = git(root, "diff", "--name-only", "--no-renames", "-z", previous, base)
+    changed = references.intersection(os.fsdecode(p) for p in touched.split(b"\0") if p)
+
+    def section(title, paths):
+        # Never emit page prose, raw model strings, mentions or commands.
+        lines = [f"### {title} ({len(paths)})"]
+        lines.extend(f"- `{quote(name, safe='/')[:240]}`" for name in sorted(paths)[:20])
+        if len(paths) > 20:
+            lines.append("See the diff for additional paths.")
+        return "\n".join(lines)
+
+    return "\n\n".join([START, "Review the generated pages and verify cited sources before marking ready.",
+                          section("Affected pages", pages), section("Changed sources cited by updated claims", changed),
+                          f"Mermaid fence count change {diagrams:+d}. Check any removed diagrams.",
+                          "Generation checks require current evidence and no broken internal links.", END])
+
+
+def update_summary(root, repository, draft, summary):
+    body = draft["body"] or ""
+    if START in body or END in body:
+        if body.count(START) != 1 or body.count(END) != 1 or body.index(END) < body.index(START):
+            raise ValueError("Ambiguous draft summary.")
+        updated = body[:body.index(START)] + summary + body[body.index(END) + len(END):]
+    else:
+        updated = (body + "\n\n" + summary).lstrip()
+    if updated != body:
+        command(root, "gh", "api", "--method", "PATCH", f"repos/{repository}/pulls/{int(draft['number'])}",
+                "--input", "-", data=json.dumps({"body": updated}).encode())
+
+
+def find_draft(root, repository, default):
     data = command(root, "gh", "pr", "list", "-R", repository, "--head", BRANCH,
-                   "--state", "open", "--json", "isDraft,isCrossRepository,baseRefName")
+                   "--state", "open", "--json", "isDraft,isCrossRepository,baseRefName,number,body,headRefOid")
     prs = [pr for pr in json.loads(data) if not pr["isCrossRepository"]]
     if len(prs) > 1 or (prs and (not prs[0]["isDraft"] or prs[0]["baseRefName"] != default)):
         raise ValueError("Unexpected PR state.")
-    return bool(prs)
+    return prs[0] if prs else None
 
 
 def publish(root, remote, repository, default, base, artifact):
     if git(root, "rev-parse", "HEAD").decode().strip() != base:
         raise ValueError("Checkout moved.")
     files = read_bundle(artifact, base)
-    if not files:
+    if not files or not meaningful(root, {n: None if d is None else d.encode() for n, d in files.items()}):
         return False
     tree = build_tree(root, base, files)
     if tree == git(root, "rev-parse", "HEAD^{tree}").decode().strip():
         return False
     old = tip(root, remote, REF)
-    draft = draft_exists(root, repository, default)
-    if bool(old) != draft:
+    draft = find_draft(root, repository, default)
+    summary = review_summary(root, base, files)
+    if bool(old) != bool(draft) or (draft and draft["headRefOid"] != old):
         raise ValueError("Branch and draft do not match.")
     if old:
         remote_git(root, "fetch", "--no-tags", remote, REF)
@@ -124,6 +168,7 @@ def publish(root, remote, repository, default, base, artifact):
             if name:
                 validate_name(name.decode(), "openwiki", True)
         if tree == git(root, "rev-parse", old + "^{tree}").decode().strip():
+            update_summary(root, repository, draft, summary)
             return False
     new = git(root, "-c", "user.name=github-actions[bot]", "-c",
               "user.email=41898282+github-actions[bot]@users.noreply.github.com",
@@ -131,11 +176,17 @@ def publish(root, remote, repository, default, base, artifact):
     if tip(root, remote, "refs/heads/" + default) != base:
         raise ValueError("Stale base.")
     remote_git(root, "push", f"--force-with-lease={REF}:{old}", remote, new + ":" + REF)
-    if not draft:
+    if draft:
+        # Re-read the body to retain notes added while the branch was updating.
+        current = find_draft(root, repository, default)
+        if not current or current["number"] != draft["number"] or current["headRefOid"] != new:
+            raise ValueError("Draft moved during publication.")
+        update_summary(root, repository, current, summary)
+    else:
         try:
             command(root, "gh", "pr", "create", "-R", repository, "--draft", "--head", BRANCH,
                     "--base", default, "--title", TITLE, "--body",
-                    "Review the generated pages and source references before marking this draft ready.")
+                    summary)
         except (OSError, subprocess.SubprocessError):
             # Never delete a concurrent change or a branch we did not create.
             remote_git(root, "push", f"--force-with-lease={REF}:{new}", remote, ":" + REF)
@@ -159,5 +210,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, KeyError, TypeError, ValueError, RuntimeError, subprocess.SubprocessError):
+    except (OSError, KeyError, AttributeError, TypeError, ValueError, RuntimeError, subprocess.SubprocessError):
         sys.exit("Publication refused. Check the base, approved paths, draft branch and Actions permissions.")

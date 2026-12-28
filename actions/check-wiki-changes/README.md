@@ -21,3 +21,9 @@ in the checkout. An invalid setting or unsafe change fails the step.
 
 The string output `changed` is `true` when there is a publishable difference
 and `false` when the worktree matches HEAD.
+
+Checkpoints require a completed status, a full Git revision, command, model
+and timestamp with timezone. Markdown with OpenWiki's broken-link or
+converted-diagram warnings fails validation. The refresh action additionally
+checks claim freshness, page versions and internal link targets in the proposed
+wiki before bundling changes.

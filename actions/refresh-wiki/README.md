@@ -1,25 +1,27 @@
 # Prepare an incremental update
 
-Use through the shared OpenWiki workflow on GitHub-hosted Ubuntu 24.04 x64
-with Node 24, Git, Python 3.10+ and the matching setup action. Start with a
-clean, full-history checkout at the event SHA. Grant only `contents: read`.
+Use the [shared workflow](../../docs/openwiki.md) with the matching pinned
+setup action on GitHub-hosted Ubuntu 24.04 x64, Node 24, Python 3.10+ and
+Git. Start from a clean full-history checkout at the event SHA. Grant
+`contents: read` only.
 
-The required inputs are `source-directory`, `provider` and `model`. Supply
-`PROVIDER_KEY` only in this step's environment. Use one trusted directory of
-ordinary source files, separate from `openwiki/`. Approve its current and
-previous contents, existing wiki pages, instructions and metadata for the
-selected OpenAI or Anthropic model before running. Hidden source entries,
-symlinks, submodules and several common credential file types are rejected.
+Choose exactly one of `source-directory` or `source-paths` (one approved
+directory or file per line). Set `inventory-only: "true"` to inspect
+coverage without credentials or model calls. Generation is the default and
+requires `provider`, `model` and a step-scoped `PROVIDER_KEY`. The optional
+`max-page-model-calls` limits each attempt to 1–100 calls, default 100.
+The single worker runs with tracing and telemetry disabled.
 
-The CLI sees a temporary Git project with two scoped snapshots, the existing
-wiki and its own boilerplate instructions. This limits the content supplied
-to the CLI. It is not an OS sandbox. Run only on trusted revisions. Do not
-supply publication credentials. Telemetry and LangSmith tracing are disabled.
-The generator's standard output and error are suppressed.
+The pinned CLI's matcher filters historical and current paths before copying
+source blobs into a temporary Git project. Review both revisions, the current
+ignore file, wiki and instructions for provider access. The scoped copy limits
+input but cannot isolate untrusted content at the OS level. Keep publishing
+credentials out of this job.
 
-The action never initializes a repository. It requires a completed checkpoint
-and an existing index. A changed source triggers an incremental update.
-A failed, interrupted or invalid run produces no publishable bundle.
-A completed update copies validated changes to the checkout and creates
-`wiki-update.json` in runner temporary storage. The string output `changed`
-indicates whether there are files to review. Validate diagrams before upload.
+Use the default `openwiki/` layout and a completed checkpoint. The action
+checks evidence, internal links, page versions and output paths. The string
+output `changed` is `true` only for a meaningful validated update. Such an
+update changes the runner checkout and writes `wiki-update.json` under the
+runner's temporary directory. The optional `review-graph` input defaults to
+`"false"`. When enabled it also prepares `wiki-reader/` there. The action
+itself uploads nothing. Run the path and Mermaid checks before publication.

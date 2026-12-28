@@ -90,6 +90,10 @@ class GuardTests(unittest.TestCase):
         meta.write_text('{"status":"complete"}')
         with self.assertRaises(ValueError):
             self.check()
+        with self.assertRaises(ValueError):
+            guard.changes(self.root, "guide", True)
+        meta.write_text('{"status":"complete","command":"update","model":"example",'
+                        '"updatedAt":"2026-01-01T00:00:00Z","gitHead":"' + "a" * 40 + '"}')
         self.assertEqual(len(guard.changes(self.root, "guide", True)), 1)
         (self.wiki / ".run.json").write_text("{}")
         with self.assertRaises(ValueError):
@@ -113,3 +117,9 @@ class SetupTests(unittest.TestCase):
                 self.assertIn(message, result.stderr)
                 self.assertFalse((root / "output").exists())
                 self.assertFalse(list(root.glob("openwiki.*")))
+
+    def test_only_provenance_timestamp_changes_are_bookkeeping(self):
+        before = b'---\ngenerated: { by: "example", at: "2026-01-01T00:00:00Z" }\n---\nA fact'
+        after = before.replace(b"2026-01", b"2026-02")
+        self.assertEqual(guard.comparable_page(before), guard.comparable_page(after))
+        self.assertNotEqual(guard.comparable_page(before), guard.comparable_page(after + b" changed"))

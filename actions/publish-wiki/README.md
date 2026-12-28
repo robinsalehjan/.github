@@ -16,7 +16,7 @@ The reserved branch `automation/openwiki` belongs to this workflow. Each run
 replaces the previous generated commit using a lease. A matching draft is
 reused. If draft creation fails, the action tries to remove only the new
 branch while it still points to the commit it created. Empty changes perform
-no writes. A default branch update after the final check can still make the
+no writes. The publisher rechecks the complete checkpoint and skips bookkeeping-only changes. A default branch update after the final check can still make the
 draft stale. Check its base during review.
 
 Reviewers must inspect the diff and mark the draft ready. The workflow
@@ -24,3 +24,9 @@ never approves or merges. Use required reviews in branch rules for enforcement.
 Delete the generated branch after closing or merging a draft before starting
 a new one. If publication fails, check permissions, the base and existing
 draft ownership before retrying.
+
+The draft body lists affected pages, changed source paths referenced by the
+updated claims and the net change in Mermaid fences. Each list is limited to
+20 paths. Keep review notes outside the managed HTML comments. Refreshes
+preserve text outside those markers. If the summary update fails after a
+push, inspect the branch and retry to reconcile the body.
