@@ -1,0 +1,27 @@
+name: Example release dry run
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        type: string
+      expected-sha:
+        description: Reviewed full commit SHA
+        required: true
+        type: string
+permissions: {}
+jobs:
+  check:
+    permissions:
+      contents: read
+    # Replace the fictional reference with a reviewed full commit SHA.
+    uses: example-owner/automation/.github/workflows/release.yml@0000000000000000000000000000000000000000
+    with:
+      tag: ${{ inputs.tag }}
+      expected-sha: ${{ inputs.expected-sha }}
+      publish: false
+      draft: true
+    # For creation, enable publish and supply only the scoped release credential.
+    # secrets:
+    #   release-token: ${{ secrets.RELEASE_TOKEN }}

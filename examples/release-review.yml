@@ -1,0 +1,37 @@
+name: Example release preparation
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Candidate version tag
+        type: string
+        required: true
+      base:
+        description: Full tag ref or commit SHA for the previous release
+        type: string
+        required: true
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # Replace fictional references with reviewed full commit SHAs.
+      - uses: example-owner/automation/actions/validate-version@0000000000000000000000000000000000000000
+        with:
+          tag: ${{ inputs.tag }}
+          package-file: package.json
+      - id: changes
+        uses: example-owner/automation/actions/changelog@0000000000000000000000000000000000000000
+        with:
+          base: ${{ inputs.base }}
+          head: HEAD
+      - name: Check that notes were prepared without displaying them
+        env:
+          NOTES: ${{ steps.changes.outputs.path }}
+        run: test -f "$NOTES"
