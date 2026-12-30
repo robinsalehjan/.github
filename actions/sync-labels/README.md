@@ -2,6 +2,8 @@
 
 Preview changes to the calling repository’s labels. Set `apply: 'true'` to create missing definitions and update colors and descriptions. Routine sync preserves existing names and assignments. [Migrations](#migrate-retired-labels) require a separate opt-in.
 
+Use the [reusable workflows](../../docs/labels.md) for scheduled previews and guarded manual updates. The action remains available for custom jobs and configuration paths.
+
 ## Try a preview
 
 Copy [the caller example](../../examples/sync-labels.yml) into a workflow in your repository. Replace both fictional references with the publisher’s action path and a full reviewed commit SHA containing the action. The all-zero SHA is a placeholder.

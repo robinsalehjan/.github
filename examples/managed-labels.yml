@@ -1,0 +1,41 @@
+# Replace both fictional workflow references with the same reviewed commit.
+# Set use-local-config to false in both jobs for shared definitions only.
+name: Sync repository labels
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/sync-labels.yml
+      - .github/local-labels.json
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Create missing labels and update managed metadata
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: managed-labels
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.event_name != 'workflow_dispatch' || !inputs.apply
+    permissions:
+      contents: read
+      issues: read
+    uses: example-owner/automation/.github/workflows/preview-labels.yml@0000000000000000000000000000000000000000
+    with:
+      use-local-config: true
+
+  apply:
+    if: github.event_name == 'workflow_dispatch' && inputs.apply && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: read
+      issues: write
+    uses: example-owner/automation/.github/workflows/apply-labels.yml@0000000000000000000000000000000000000000
+    with:
+      use-local-config: true

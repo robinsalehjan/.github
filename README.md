@@ -6,11 +6,9 @@ Reusable automation for GitHub Actions. Projects choose the components they need
 
 [Release preparation](docs/release-tools.md) validates version tags and declared package versions, writes a job-local changelog and offers a manual GitHub release workflow. The workflow defaults to read-only validation.
 
-[Sync managed labels](actions/sync-labels/) previews the 20 shared definitions and optional local additions. Routine sync respects exclusions and leaves unmanaged labels alone. The [example caller](examples/sync-labels.yml) separates scheduled previews from manual updates.
+[Label workflows](docs/labels.md) let callers schedule read-only previews and opt into manual updates on the default branch. Both use the [label action](actions/sync-labels/) to reconcile shared definitions and optional local additions. Routine sync respects exclusions and leaves unmanaged labels alone.
 
 [Label migrations](actions/sync-labels/#migrate-retired-labels) can rename labels, consolidate duplicates or delete unused labels. They require explicit rules and separate approval. The bundled migration list is empty.
-
-The action is not part of v0.1.0. Pin a reviewed commit containing the action before use.
 
 [Node.js package checks](docs/node-ci.md) install locked dependencies, optionally audit them and check a Worker bundle without deploying. Use the [combined workflow](examples/node-ci.yml) or [individual steps](examples/node-steps.yml) in a custom job.
 
