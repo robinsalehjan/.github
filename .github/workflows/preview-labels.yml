@@ -1,0 +1,32 @@
+name: Preview managed labels
+on:
+  workflow_call:
+    inputs:
+      use-local-config:
+        description: Require the caller's .github/local-labels.json for exclusions and additions.
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Check out the caller's label configuration
+        if: inputs.use-local-config
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: /.github/local-labels.json
+          sparse-checkout-cone-mode: false
+      - name: Preview managed label changes
+        uses: robinsalehjan/.github/actions/sync-labels@5b6d68dfa8f9d98675fbf1b99f54613e24af7678 # v0.6.0
+        with:
+          config: ${{ inputs.use-local-config && '.github/local-labels.json' || '' }}
+          apply: 'false'
+          migrations: 'off'

@@ -38,6 +38,13 @@ jobs:
       - name: Plan without write permission
         uses: ./actions/sync-labels
 
+  label-workflow:
+    name: Test the read-only label workflow
+    permissions:
+      contents: read
+      issues: read
+    uses: ./.github/workflows/preview-labels.yml
+
   node-actions:
     name: Test individual package checks
     runs-on: ubuntu-24.04
