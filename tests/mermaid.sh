@@ -17,12 +17,22 @@ cat > "$fixture/docs/bad.md" <<'EOF'
 flowchart TD
   sensitive[[
 ~~~
+
+~~~mermaid
+~~~
+
+~~~mermaid
+sequenceDiagram
+  Alice->>Bob: sensitive
 EOF
 if check; then
   echo 'Expected an invalid diagram to fail' >&2
   exit 1
 fi
-grep -q 'docs/bad.md:3 Invalid Mermaid block' "$fixture/output"
+for line in 3 8 11; do
+  grep -Fq "docs/bad.md:$line Invalid Mermaid block." "$fixture/output"
+done
+grep -Fq 'Parsed 5 Mermaid blocks. Invalid blocks: 3.' "$fixture/output"
 if grep -q sensitive "$fixture/output"; then
   echo 'Diagram source appeared in diagnostics' >&2
   exit 1

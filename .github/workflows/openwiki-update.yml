@@ -86,7 +86,7 @@ jobs:
           allow-metadata: "true"
       - name: Check generated diagrams
         if: steps.guard.outputs.changed == 'true'
-        uses: robinsalehjan/.github/actions/check-mermaid@a2affa3f9361af2cd4cf3316209aaf711d633a89
+        uses: robinsalehjan/.github/actions/check-mermaid@3ea11ccf735811fbdf113c10c04eacd9b483099e # Mermaid 13.0.0
         with:
           directory: openwiki
       - name: Share the private offline review graph
