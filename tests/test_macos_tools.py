@@ -55,8 +55,8 @@ echo "$*" >> "$LOG"
         tools.brew()
         self.assertEqual((self.root / "log").read_text(), "install --formula jq\n")
 
-    @patch.object(tools.time, "sleep")
-    def test_bounded_transient_retry(self, sleep):
+    @patch.object(tools, "time")
+    def test_bounded_transient_retry(self, clock):
         self.stub("brew", """
 if [ "$1" = list ]; then exit 1; fi
 echo 'HTTP 503' >&2
@@ -64,14 +64,14 @@ exit 1
 """)
         with self.assertRaisesRegex(ValueError, "jq after 3"):
             tools.brew()
-        self.assertEqual([c.args[0] for c in sleep.call_args_list], [1, 2])
+        self.assertEqual([c.args[0] for c in clock.sleep.call_args_list], [1, 2])
 
-    @patch.object(tools.time, "sleep")
-    def test_permanent_failure(self, sleep):
+    @patch.object(tools, "time")
+    def test_permanent_failure(self, clock):
         self.stub("brew", "exit 1")
         with self.assertRaisesRegex(ValueError, "jq after 1"):
             tools.brew()
-        sleep.assert_not_called()
+        clock.sleep.assert_not_called()
 
     def developer(self):
         directory = self.root / "Xcode_16.4.app/Contents/Developer"

@@ -28,9 +28,11 @@ The optional [release tooling guide](release-tools.md) covers tag checks, local 
 
 ## Reviewing updates
 
-[Dependabot](../.github/dependabot.yml) checks GitHub Actions dependencies on Mondays with at most three open version-update pull requests. The root configuration covers supported external action and reusable workflow references in `.github/workflows` and a root action manifest if present.
+[Dependabot](../.github/dependabot.yml) checks the workflow directory and the Node setup composite on Mondays. The Actions queue allows up to three open version updates. The diagram checker has a separate weekly npm group with one open version update at a time. Review the lockfile and run the diagram tests when it changes.
 
-Review nested composite actions in `actions/`, relative references, examples and downloaded tools separately. For new components, verify actual coverage in the Dependabot job log. Review nested manifests manually until coverage is confirmed. Check downloaded tool versions in [the check script](../scripts/check.sh) and verify every [platform digest](../config/linters.sha256) against the upstream release before updating.
+The root Actions entry covers workflow files and a root action manifest. When a new composite adds a remote `uses` reference, include its directory in the Actions list. Add a separate npm entry for any new installed package. Confirm each directory appears in the next Dependabot job log. Review local references, examples and downloaded tools separately.
+
+Check downloaded tool versions in [the check script](../scripts/check.sh) and verify every [platform digest](../config/linters.sha256) against the upstream release before updating.
 
 A sample checkout update preserves the full pin on both sides of the diff.
 
