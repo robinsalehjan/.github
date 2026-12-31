@@ -13,8 +13,11 @@ It never renders a diagram. Only the encoded source path, opening line
 and counts are reported. An invalid block, symlink or unreadable directory
 fails the check.
 
-Mermaid 12.4.1 is the syntax authority for this step. Inline HTML and
-renderer-specific features may differ on other versions. Markdown-it
+The [locked Mermaid version](package-lock.json) determines which diagrams
+pass. The OpenWiki workflow pins this action separately. When upgrading,
+test representative diagrams with the new parser and update the workflow
+reference to a reviewed commit containing the tested lockfile.
+Inline HTML and renderer-specific features may differ on other versions. Markdown-it
 extracts CommonMark backtick and tilde fences labeled `mermaid` from
 `.md` and `.markdown` files, including untracked files. Dependency and
 Git directories are skipped. Regenerate the npm lockfile with scripts
