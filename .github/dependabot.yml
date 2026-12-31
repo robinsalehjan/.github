@@ -1,8 +1,20 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: "/"
+    directories:
+      - "/"
+      - "/actions/setup-node"
     schedule:
       interval: weekly
       day: monday
     open-pull-requests-limit: 3
+  - package-ecosystem: npm
+    directory: "/actions/check-mermaid"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 1
+    groups:
+      npm-updates:
+        patterns:
+          - "*"
