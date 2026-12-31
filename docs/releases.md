@@ -28,7 +28,7 @@ The optional [release tooling guide](release-tools.md) covers tag checks, local 
 
 ## Reviewing updates
 
-[Dependabot](../.github/dependabot.yml) checks the workflow directory and the Node setup composite on Mondays. The Actions queue allows up to three open version updates. The diagram checker has a separate weekly npm group with one open version update at a time. Review the lockfile and run the diagram tests when it changes.
+[Dependabot](../.github/dependabot.yml) checks the workflow directory and the Node setup composite on Mondays. The Actions queue allows up to three open version updates. The diagram checker has a separate weekly npm group with one open version update at a time. Both ecosystems group minor and patch version updates and leave major updates for individual review. Security updates follow the default security update policy. Review the lockfile and run the diagram tests when it changes.
 
 The root Actions entry covers workflow files and a root action manifest. When a new composite adds a remote `uses` reference, include its directory in the Actions list. Add a separate npm entry for any new installed package. Confirm each directory appears in the next Dependabot job log. Review local references, examples and downloaded tools separately.
 
