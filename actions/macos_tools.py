@@ -1,4 +1,4 @@
-"""macOS setup helpers. No repository files or deployment credentials required."""
+"""macOS and Linux setup helpers. No repository files or deployment credentials required."""
 
 import hashlib
 import io
@@ -13,11 +13,20 @@ import time
 import zipfile
 
 
-PINS = {
-    "swiftlint": ("0.65.1", "realm/SwiftLint", "portable_swiftlint.zip",
-                  "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0"),
-    "swiftformat": ("0.64.8", "swiftformat/SwiftFormat", "swiftformat.zip",
-                    "0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b"),
+# (tool, version) -> (repository, asset, exact member, SHA-256)
+MACOS_PINS = {
+    ("swiftlint", "0.65.1"): ("realm/SwiftLint", "portable_swiftlint.zip", "swiftlint",
+                             "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0"),
+    ("swiftformat", "0.64.8"): ("swiftformat/SwiftFormat", "swiftformat.zip", "swiftformat",
+                               "0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b"),
+}
+LINUX_X64_PINS = {
+    ("swiftlint", "0.65.0"): ("realm/SwiftLint", "swiftlint_linux_amd64.zip", "swiftlint",
+                             "79306a34e5c7cc55a220cd108cbb861dcad5f10138dcdf261e2624ae8b0a486b"),
+    ("swiftlint", "0.65.1"): ("realm/SwiftLint", "swiftlint_linux_amd64.zip", "swiftlint",
+                             "caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d"),
+    ("swiftformat", "0.64.8"): ("swiftformat/SwiftFormat", "swiftformat_linux.zip", "swiftformat_linux",
+                               "948ceac1e546861725c884027d67af936ceeea0e28ef52d269893e625559ce32"),
 }
 TRANSIENT = re.compile(
     r"timed? out|timeout|connection (?:reset|refused)|temporary failure|could not resolve host|"
@@ -107,8 +116,8 @@ def xcode(applications=Path("/Applications")):
     raise ValueError("Requested Xcode is unavailable or failed version verification.")
 
 
-def archive(name, temp):
-    version, repo, asset, digest = PINS[name]
+def archive(name, version, pin, temp):
+    repo, asset, member, digest = pin
     cache = temp / f"{name}-{digest}.zip"
     if cache.is_symlink():
         raise ValueError("Refusing a linked tool archive.")
@@ -129,19 +138,19 @@ def archive(name, temp):
         with cache.open("xb") as output:
             output.write(data)
     with zipfile.ZipFile(io.BytesIO(data)) as package:
-        return package.read(name)
+        return package.read(member)
 
 
-def swift():
-    selected = {name: os.getenv(name.upper() + "_VERSION") for name in PINS}
+def swift(pins):
+    selected = {name: os.getenv(name.upper() + "_VERSION") for name in ("swiftlint", "swiftformat")}
     selected = {name: version for name, version in selected.items() if version}
-    if not selected or any(PINS[name][0] != version for name, version in selected.items()):
+    if not selected or any(key not in pins for key in selected.items()):
         raise ValueError("Select at least one tool and use only the reviewed versions.")
     temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     directory = Path(tempfile.mkdtemp(prefix="swift-tools-", dir=temp))
     for name, version in selected.items():
         binary = directory / name
-        binary.write_bytes(archive(name, temp))
+        binary.write_bytes(archive(name, version, pins[name, version], temp))
         binary.chmod(0o700)
         result = run([str(binary), "version" if name == "swiftlint" else "--version"])
         if result.returncode or result.stdout.strip() != version:
@@ -154,9 +163,14 @@ def swift():
 
 
 def main(operation):
-    if platform.system() != "Darwin" or platform.machine() not in ("arm64", "x86_64"):
-        raise ValueError("Expected an Apple silicon or Intel macOS runner.")
-    {"brew": brew, "xcode": xcode, "swift": swift}[operation]()
+    system, machine = platform.system(), platform.machine()
+    if operation == "swift" and system == "Linux" and machine == "x86_64":
+        return swift(LINUX_X64_PINS)
+    if system != "Darwin" or machine not in ("arm64", "x86_64"):
+        raise ValueError("Expected macOS on Apple silicon or Intel, or Linux x86_64 for Swift tools only.")
+    if operation == "swift":
+        return swift(MACOS_PINS)
+    {"brew": brew, "xcode": xcode}[operation]()
 
 
 if __name__ == "__main__":
