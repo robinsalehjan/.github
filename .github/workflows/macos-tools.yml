@@ -1,4 +1,4 @@
-name: macOS tooling checks
+name: macOS and Linux tooling checks
 on:
   pull_request:
     paths:
@@ -7,6 +7,7 @@ on:
       - 'actions/select-xcode/**'
       - 'actions/setup-swift-tools/**'
       - 'tests/fixtures/swift/**'
+      - 'tests/test_macos_tools.py'
       - '.github/workflows/macos-tools.yml'
   workflow_dispatch:
 permissions: {}
@@ -40,6 +41,37 @@ jobs:
           swiftlint-version: '0.65.1'
           swiftformat-version: '0.64.8'
       - name: Check a synthetic Swift file and verify job paths
+        env:
+          LINTER: ${{ steps.tools.outputs.swiftlint-path }}
+          FORMATTER: ${{ steps.tools.outputs.swiftformat-path }}
+        run: |
+          test "$(command -v swiftlint)" = "$LINTER"
+          test "$(command -v swiftformat)" = "$FORMATTER"
+          swiftlint lint --quiet tests/fixtures/swift/Sample.swift
+          swiftformat --lint --swiftversion 6.0 tests/fixtures/swift/Sample.swift
+          git diff --exit-code
+
+  linux-swift:
+    name: Verify Linux Swift tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./actions/setup-swift-tools
+        with:
+          swiftlint-version: '0.65.0'
+      - name: Verify the earlier linter works on its own
+        run: swiftlint lint --quiet tests/fixtures/swift/Sample.swift
+      - id: tools
+        uses: ./actions/setup-swift-tools
+        with:
+          swiftlint-version: '0.65.1'
+          swiftformat-version: '0.64.8'
+      - name: Verify the selected binaries against the synthetic fixture
         env:
           LINTER: ${{ steps.tools.outputs.swiftlint-path }}
           FORMATTER: ${{ steps.tools.outputs.swiftformat-path }}

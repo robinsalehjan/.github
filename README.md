@@ -16,7 +16,7 @@ Reusable automation for GitHub Actions. Projects choose the components they need
 
 [OpenWiki automation](docs/openwiki.md) checks local evidence coverage and refreshes an existing wiki from approved source files and directories. Publication is optional and uses a separate job to maintain a draft pull request.
 
-[macOS developer tools](examples/macos-tools.yml) install selected Homebrew formulae, verify an Xcode toolchain and install pinned SwiftLint or SwiftFormat binaries independently.
+[macOS developer tools](examples/macos-tools.yml) install selected Homebrew formulae, verify an Xcode toolchain and install pinned SwiftLint or SwiftFormat binaries independently. [Linux Swift tools](examples/linux-swift.yml) use the same setup action on Ubuntu 24.04 x86-64.
 
 ## Community templates
 

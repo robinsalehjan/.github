@@ -1,0 +1,17 @@
+name: Example Linux Swift setup
+on: workflow_dispatch
+permissions: {}
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Replace the fictional reference with a reviewed full commit SHA.
+      - uses: example-owner/automation/actions/setup-swift-tools@0000000000000000000000000000000000000000
+        with:
+          swiftlint-version: "0.65.1"
+          swiftformat-version: "0.64.8"
+      - name: Verify tools
+        run: |
+          swiftlint version
+          swiftformat --version
