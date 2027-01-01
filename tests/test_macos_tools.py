@@ -1,4 +1,4 @@
-"""Exercise the macOS actions without changing the host toolchain."""
+"""Exercise the platform actions without changing the host toolchain."""
 
 import hashlib
 import io
@@ -110,42 +110,67 @@ exit 1
         self.assertTrue(self.env.exists())
 
     def test_platform_and_version_checks(self):
-        with patch.object(tools.platform, "system", return_value="Linux"), self.assertRaises(ValueError):
-            tools.main("swift")
+        for system, machine, operation in (("Linux", "aarch64", "swift"), ("Linux", "x86_64", "xcode"),
+                                           ("Linux", "x86_64", "brew"), ("Windows", "AMD64", "swift")):
+            with self.subTest(system=system, machine=machine, operation=operation), \
+                    patch.object(tools.platform, "system", return_value=system), \
+                    patch.object(tools.platform, "machine", return_value=machine), \
+                    self.assertRaisesRegex(ValueError, "macOS"):
+                tools.main(operation)
         for version in ("", "latest", "0000", "../../tool"):
             with patch.dict(os.environ, SWIFTLINT_VERSION=version), self.assertRaises(ValueError):
-                tools.swift()
+                tools.swift(tools.MACOS_PINS)
         self.assertFalse(self.path.exists())
 
     def test_archive_install_reuse_and_tampering(self):
-        for name, (version, repo, asset, _) in tools.PINS.items():
-            with self.subTest(name=name):
+        for system, arch, pins in (("Darwin", "arm64", tools.MACOS_PINS),
+                                   ("Darwin", "x86_64", tools.MACOS_PINS),
+                                   ("Linux", "x86_64", tools.LINUX_X64_PINS)):
+            with patch.object(tools.platform, "system", return_value=system), \
+                    patch.object(tools.platform, "machine", return_value=arch):
+                self.check_archives(pins, system, arch)
+
+    def check_archives(self, pins, system, arch):
+        for (name, version), (repo, asset, member, _) in pins.items():
+            with self.subTest(name=name, version=version, system=system, arch=arch):
                 buffer = io.BytesIO()
                 with zipfile.ZipFile(buffer, "w") as archive:
-                    archive.writestr(name, f"#!/bin/sh\necho {version}\n")
+                    archive.writestr(member, f"#!/bin/sh\necho {version}\n# {system} {arch}\n")
                 release = self.root / asset
                 release.write_bytes(buffer.getvalue())
                 digest = hashlib.sha256(buffer.getvalue()).hexdigest()
                 self.stub("curl", f'while [ "$1" != --output ]; do shift; done\ncp "{release}" "$2"')
-                with patch.dict(tools.PINS, {name: (version, repo, asset, digest)}), \
+                with patch.dict(pins, {(name, version): (repo, asset, member, digest)}), \
                         patch.dict(os.environ, {name.upper() + "_VERSION": version}):
-                    tools.swift()
+                    tools.main("swift")
                     self.stub("curl", "exit 1")
-                    tools.swift()
+                    tools.main("swift")
                     binary = Path(self.path.read_text().splitlines()[-1]) / name
                     self.assertIn(f"{name}-path={binary}", self.out.read_text())
                     self.assertEqual(subprocess.check_output([binary], text=True).strip(), version)
                     (self.root / f"{name}-{digest}.zip").write_bytes(b"bad")
                     with self.assertRaisesRegex(ValueError, "Integrity"):
-                        tools.swift()
+                        tools.main("swift")
+
+    def test_no_platform_fallback_or_partial_outputs(self):
+        with patch.dict(os.environ, SWIFTLINT_VERSION="0.65.0", SWIFTFORMAT_VERSION="0.64.8"), \
+                patch.object(tools, "archive") as archive:
+            with self.assertRaisesRegex(ValueError, "reviewed"):
+                tools.swift(tools.MACOS_PINS)
+            archive.assert_not_called()
+            archive.side_effect = [b"#!/bin/sh\necho 0.65.0", b"#!/bin/sh\necho 0.0.0"]
+            with self.assertRaisesRegex(ValueError, "Unexpected swiftformat"):
+                tools.swift(tools.LINUX_X64_PINS)
+        self.assertFalse(self.out.exists())
+        self.assertFalse(self.path.exists())
 
     def test_bad_download_or_version_produces_no_outputs(self):
-        os.environ["SWIFTLINT_VERSION"] = tools.PINS["swiftlint"][0]
+        os.environ["SWIFTLINT_VERSION"] = "0.65.1"
         self.stub("curl", 'while [ "$1" != --output ]; do shift; done\necho bad > "$2"')
         with self.assertRaisesRegex(ValueError, "Integrity"):
-            tools.swift()
+            tools.swift(tools.MACOS_PINS)
         with patch.object(tools, "archive", return_value=b"#!/bin/sh\necho 0.0.0"), \
                 self.assertRaisesRegex(ValueError, "Unexpected"):
-            tools.swift()
+            tools.swift(tools.MACOS_PINS)
         self.assertFalse(self.out.exists())
         self.assertFalse(self.path.exists())
