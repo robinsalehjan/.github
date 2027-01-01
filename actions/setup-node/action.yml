@@ -1,5 +1,5 @@
-name: Set up a locked npm package
-description: Select Node.js, optionally cache npm downloads and install with npm ci.
+name: Set up locked npm packages
+description: Select Node.js, optionally cache npm downloads and run npm ci in one or more packages.
 inputs:
   node-version:
     description: Numeric Node.js version. Specify this or node-version-file.
@@ -10,8 +10,14 @@ inputs:
   working-directory:
     description: Checkout-relative directory with package.json and package-lock.json.
     default: "."
+  additional-directories:
+    description: Additional checkout-relative directories with independent lockfiles, one per line.
+    default: ""
+  install:
+    description: Set to "false" to select Node and defer all installs to the caller.
+    default: "true"
   cache:
-    description: Set to "true" to cache npm downloads using the selected lockfile.
+    description: Set to "true" to cache npm downloads using all selected lockfiles.
     default: "false"
 runs:
   using: composite
@@ -21,6 +27,8 @@ runs:
       shell: bash
       env:
         PACKAGE_DIR: ${{ inputs.working-directory }}
+        EXTRA_DIRS: ${{ inputs.additional-directories }}
+        INSTALL: ${{ inputs.install }}
         NODE_SPEC: ${{ inputs.node-version }}
         NODE_FILE: ${{ inputs.node-version-file }}
         CACHE_NPM: ${{ inputs.cache }}
@@ -33,6 +41,14 @@ runs:
         cache: ${{ steps.package.outputs.cache }}
         cache-dependency-path: ${{ steps.package.outputs.lockfile }}
     - name: Install locked dependencies
+      if: inputs.install == 'true'
       shell: bash
       working-directory: ${{ steps.package.outputs.directory }}
       run: npm ci --no-audit --no-fund
+    - name: Install additional locked packages
+      if: inputs.install == 'true' && inputs.additional-directories != ''
+      shell: bash
+      env:
+        PACKAGE_DIR: ${{ inputs.working-directory }}
+        EXTRA_DIRS: ${{ inputs.additional-directories }}
+      run: python3 -I -B "$GITHUB_ACTION_PATH/../node_ci.py" install-additional

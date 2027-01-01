@@ -27,9 +27,9 @@ def checked(root, name, *, directory=False):
     return path
 
 
-def package():
+def package(name=None):
     root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
-    directory = checked(root, os.environ["PACKAGE_DIR"], directory=True)
+    directory = checked(root, os.environ["PACKAGE_DIR"] if name is None else name, directory=True)
     checked(directory, "package.json")
     lock = checked(directory, "package-lock.json")
     if (directory / "npm-shrinkwrap.json").exists():
@@ -37,8 +37,19 @@ def package():
     return root, directory, lock
 
 
+def packages():
+    names = [os.environ["PACKAGE_DIR"]]
+    names.extend(os.environ["EXTRA_DIRS"].splitlines())
+    selected = [package(name) for name in names]
+    if len({directory for _, directory, _ in selected}) != len(selected):
+        raise SystemExit("Each package directory must be distinct.")
+    return selected
+
+
 def setup():
-    root, directory, lock = package()
+    selected = packages()
+    root, directory, _ = selected[0]
+    flag("INSTALL")
     version, filename = os.environ["NODE_SPEC"], os.environ["NODE_FILE"]
     if bool(version) == bool(filename):
         raise SystemExit("Specify exactly one of node-version and node-version-file.")
@@ -50,8 +61,23 @@ def setup():
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         print(f"version={version.removeprefix('v')}", file=output)
         print(f"directory={directory.relative_to(root)}", file=output)
-        print(f"lockfile={lock.relative_to(root)}", file=output)
+        locks = [str(lock.relative_to(root)) for _, _, lock in selected]
+        if len(locks) == 1:
+            print(f"lockfile={locks[0]}", file=output)
+        else:
+            # Each line is a validated path ending in /package-lock.json.
+            print("lockfile<<LOCKFILES", *locks, "LOCKFILES", sep="\n", file=output)
         print(f"cache={cache}", file=output)
+
+
+def install_additional():
+    # The first package was installed by the original shell step. Check later
+    # paths again in case a previous lifecycle hook changed the checkout.
+    for root, directory, _ in packages()[1:]:
+        package(str(directory.relative_to(root)))
+        result = subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=directory)
+        if result.returncode:
+            raise SystemExit("Locked dependency installation failed.")
 
 
 def audit():
@@ -111,7 +137,7 @@ def worker():
 
 if __name__ == "__main__":
     try:
-        {"setup": setup, "worker": worker, "audit": audit}[sys.argv[1]]()
+        {"setup": setup, "install-additional": install_additional, "worker": worker, "audit": audit}[sys.argv[1]]()
     except subprocess.TimeoutExpired:
         raise SystemExit("Check timed out. Verify the tool and network availability.")
     except (OSError, ValueError, AttributeError, RuntimeError):
