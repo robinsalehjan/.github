@@ -1,0 +1,28 @@
+name: Example conditional package checks
+on: pull_request
+permissions: {}
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Replace the fictional reference with a reviewed full commit SHA.
+      - uses: example-owner/automation/actions/setup-node@0000000000000000000000000000000000000000
+        with:
+          node-version: "24"
+          working-directory: client
+          additional-directories: service
+          cache: "true"
+          install: "false"
+      - name: Validate manifests without third-party dependencies
+        run: node scripts/validate-manifests.mjs
+      - name: Install both packages on ready pull requests
+        if: github.event.pull_request.draft == false
+        run: |
+          npm --prefix client ci --no-audit --no-fund
+          npm --prefix service ci --no-audit --no-fund

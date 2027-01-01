@@ -24,7 +24,7 @@ class NodeChecks(unittest.TestCase):
         self.env = {
             "PATH": str(self.bin) + os.pathsep + os.environ["PATH"],
             "GITHUB_WORKSPACE": str(self.root), "GITHUB_OUTPUT": str(self.output),
-            "PACKAGE_DIR": ".", "NODE_SPEC": "24", "NODE_FILE": "", "CACHE_NPM": "false",
+            "PACKAGE_DIR": ".", "EXTRA_DIRS": "", "INSTALL": "true", "NODE_SPEC": "24", "NODE_FILE": "", "CACHE_NPM": "false",
             "AUDIT_LEVEL": "high", "OMIT_DEV": "false", "AUDIT_ENABLED": "true",
         }
         # Even an unexpected call cannot fall back to a networked tool.
@@ -68,6 +68,51 @@ class NodeChecks(unittest.TestCase):
         self.check("setup", NODE_SPEC="", NODE_FILE=".nvmrc", PACKAGE_DIR="./web", CACHE_NPM="true")
         self.assertEqual(self.output.read_text(),
                          "version=22.14.0\ndirectory=web\nlockfile=web/package-lock.json\ncache=npm\n")
+
+    def test_multiple_lockfiles_and_deferred_install(self):
+        for name in ("app", "lib", "cli"):
+            self.make_package(self.root / name)
+        self.stub("npm", "touch called")
+        self.check("setup", PACKAGE_DIR="app", EXTRA_DIRS="./lib\ncli\n", CACHE_NPM="true", INSTALL="false")
+        self.assertEqual(self.output.read_text(),
+                         "version=24\ndirectory=app\nlockfile<<LOCKFILES\napp/package-lock.json\n"
+                         "lib/package-lock.json\ncli/package-lock.json\nLOCKFILES\ncache=npm\n")
+        self.assertFalse(list(self.root.rglob("called")))
+
+    def test_reject_invalid_install_and_additional_packages_before_setup(self):
+        self.check("setup", "true or false", INSTALL="no")
+        self.make_package(self.root / "lib")
+        (self.root / "link").symlink_to(self.root / "lib")
+        invalid = {
+            "distinct": ("./", "lib\n./lib/"),
+            "Missing": ("missing", "lib\nLOCKFILES"),
+            "checkout-relative": ("../escape", "link", "lib\n\nother", "lib*",
+                                  "lib\ncache=bad", "lib;false"),
+        }
+        for error, values in invalid.items():
+            for value in values:
+                with self.subTest(value=value):
+                    self.check("setup", error, EXTRA_DIRS=value)
+        (self.root / "lib/npm-shrinkwrap.json").touch()
+        self.check("setup", "overrides", EXTRA_DIRS="lib", INSTALL="false")
+        self.assertFalse(self.output.exists())
+
+    def test_additional_installs_in_order_stop_at_first_error(self):
+        for name in ("lib", "cli", "docs"):
+            self.make_package(self.root / name)
+        self.stub("npm", 'echo "${PWD##*/} $*" >> ../calls\ntest "${PWD##*/}" != cli')
+        self.check("install-additional", "installation failed", EXTRA_DIRS="lib\ncli\ndocs")
+        self.assertEqual((self.root / "calls").read_text().splitlines(),
+                         ["lib ci --no-audit --no-fund", "cli ci --no-audit --no-fund"])
+        self.stub("npm", 'echo "${PWD##*/}" >> ../success')
+        self.check("install-additional", EXTRA_DIRS="cli\nlib")
+        self.assertEqual((self.root / "success").read_text().splitlines(), ["cli", "lib"])
+
+    def test_recheck_package_after_earlier_install(self):
+        for name in ("lib", "cli"):
+            self.make_package(self.root / name)
+        self.stub("npm", "mv ../cli ../saved && ln -s saved ../cli")
+        self.check("install-additional", "checkout-relative", EXTRA_DIRS="lib\ncli")
 
     def test_invalid_version_and_cache(self):
         self.check("setup", "exactly one", NODE_FILE=".nvmrc")

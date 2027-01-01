@@ -81,6 +81,46 @@ jobs:
       - name: Require enabled scripts to exist and succeed
         run: bash tests/npm-scripts.sh
 
+  node-packages:
+    name: Check deferred and ordered installs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare independent local packages
+        run: |
+          for dir in client service; do
+            mkdir -p "$dir/node_modules"
+            touch "$dir/node_modules/stale"
+            echo '{"name":"example","version":"1.0.0","private":true}' > "$dir/package.json"
+            echo '{"lockfileVersion":3,"packages":{"":{"name":"example","version":"1.0.0"}}}' > "$dir/package-lock.json"
+          done
+      - uses: ./actions/setup-node
+        with:
+          node-version: "24"
+          working-directory: client
+          additional-directories: service
+          cache: "true"
+          install: "false"
+      - name: Require Node without installing either package
+        run: |
+          node -e "process.exit(process.versions.node.startsWith('24.') ? 0 : 1)"
+          test -e client/node_modules/stale
+          test -e service/node_modules/stale
+      - uses: ./actions/setup-node
+        with:
+          node-version: "24"
+          working-directory: client
+          additional-directories: service
+      - name: Require both clean installs
+        run: |
+          test ! -e client/node_modules/stale
+          test ! -e service/node_modules/stale
+
   node-workflow:
     name: Test the combined workflow
     permissions:

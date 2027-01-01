@@ -34,12 +34,33 @@ hyphen or @. Symlinks, traversal, globs and competing npm shrinkwrap files fail.
   prefixed by `v`. Aliases and ranges are unsupported.
 - `cache` defaults to `"false"`, including when the package declares npm.
   Set it to `"true"` to use upstream setup-node's npm download cache keyed
-  by the selected lockfile. Never store secrets there. Installed modules are
-  rebuilt every time.
-- The action runs `npm ci --no-audit --no-fund`. This removes existing
+  by all selected lockfiles. Never store secrets there.
+- By default the action runs `npm ci --no-audit --no-fund`. This removes existing
   `node_modules`, installs locked dependencies and runs normal lifecycle hooks.
   A missing lock or mismatch fails. Downloads can contact package registries.
   Automatic auditing during installation is disabled. Choose auditing separately.
+
+### Several packages or a deferred install
+
+The [multi-package example](../examples/node-packages.yml) uses two optional
+inputs on the setup action. Existing callers keep the single-package install.
+The reusable workflow and the audit and Worker steps still select one package.
+
+- `additional-directories` defaults to empty. List one independent package
+  per line relative to the checkout, alongside the primary `working-directory`.
+  Each directory must be distinct and meet the same manifest and lockfile
+  checks, even when caching or installation is disabled. Avoid blank lines.
+  For npm workspaces sharing a lockfile, select just the root package.
+- `install` defaults to `"true"`. Setup validates every selection before the
+  first install, then installs the primary package and each additional
+  package in order. The first failure stops later installs.
+- Set `install: "false"` to select Node.js and optionally restore the combined
+  npm download cache without running npm ci. The caller owns all later install
+  steps and their conditions. This mode still checks that the files exist.
+  Only an install verifies that the lockfiles match their manifests.
+
+No additional outputs, permissions or secrets are needed. Remove both inputs
+to return to the original behavior.
 
 ## Check advisories with actions/audit-npm
 
